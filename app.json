@@ -35,6 +35,14 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DWP HCM needs photo access so you can update your employee profile picture.",
+          "cameraPermission": "DWP HCM needs camera access so you can take a new profile picture.",
+          "microphonePermission": false
+        }
+      ],
       "@react-native-community/datetimepicker",
       "expo-font"
     ],

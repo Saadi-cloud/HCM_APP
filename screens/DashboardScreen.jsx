@@ -14,6 +14,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useGlobalState } from "../context/GlobalContext";
 import { useEmployeeProfileQuery, useEmployeeShiftListQuery } from "../apis/Get";
 import DashboardCard from "../components/DashboardCard";
+import { profileHasScreen } from "../services/mobileProfileService";
 import { getBiometricSupport } from "../utils/biometrics";
 import { theme } from "../constants/theme";
 
@@ -27,17 +28,39 @@ const MODULES = [
   { key: "leave", title: "Leave", icon: "airplane-outline", route: "LeaveHome" },
   { key: "hr", title: "Reach HR", icon: "chatbubbles-outline" },
   { key: "time", title: "Time", icon: "time-outline", route: "Time" },
+  {
+    key: "timeChange",
+    title: "Time Change",
+    icon: "swap-horizontal-outline",
+    route: "TimeChangeHome",
+    screenKey: "TIME_CHANGE",
+  },
+  {
+    key: "profileChange",
+    title: "Profile Change",
+    icon: "id-card-outline",
+    route: "ProfileChangeHome",
+  },
   { key: "notice", title: "Notice Board", icon: "megaphone-outline" },
   { key: "activity", title: "Activity Feed", icon: "pulse-outline" },
   { key: "attendance", title: "Attendance", icon: "calendar-outline", route: "AttendanceHistory" },
 ];
 
 const DashboardScreen = ({ navigation }) => {
-  const { authData, logout, biometricPreferenceKnown, setBiometricPreference } = useGlobalState();
+  const { authData, logout, biometricPreferenceKnown, setBiometricPreference, mobileProfile } =
+    useGlobalState();
   const { width } = useWindowDimensions();
   const profileQuery = useEmployeeProfileQuery();
   const shiftQuery = useEmployeeShiftListQuery();
   const offered = useRef(false);
+  const modules = MODULES.filter((module) => {
+    if (!module.screenKey) return true;
+    if (!mobileProfile) return true;
+    return (
+      profileHasScreen(mobileProfile, "TIME_CHANGE") ||
+      profileHasScreen(mobileProfile, "TIME_CHANGE_APPROVALS")
+    );
+  });
 
   const profile = profileQuery.data;
   const name = displayName(profile) || authData?.username || "Employee";
@@ -132,7 +155,7 @@ const DashboardScreen = ({ navigation }) => {
         ) : null}
 
         <View style={styles.grid}>
-          {MODULES.map((module) => (
+          {modules.map((module) => (
             <DashboardCard
               key={module.key}
               title={module.title}

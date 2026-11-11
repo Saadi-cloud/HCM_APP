@@ -15,6 +15,15 @@ import ApplyLeaveScreen from "../screens/LeaveRequest/ApplyLeaveScreen";
 import LeaveHistoryScreen from "../screens/LeaveRequest/LeaveHistoryScreen";
 import TeamLeaveHistoryScreen from "../screens/LeaveRequest/TeamLeaveHistoryScreen";
 import LeaveBalanceScreen from "../screens/LeaveRequest/LeaveBalanceScreen";
+import TimeChangeHomeScreen from "../screens/TimeChange/TimeChangeHomeScreen";
+import ApplyTimeChangeScreen from "../screens/TimeChange/ApplyTimeChangeScreen";
+import TimeChangeHistoryScreen from "../screens/TimeChange/TimeChangeHistoryScreen";
+import TimeChangeApprovalsScreen from "../screens/TimeChange/TimeChangeApprovalsScreen";
+import ProfileChangeHomeScreen from "../screens/ProfileChange/ProfileChangeHomeScreen";
+import ApplyProfileChangeScreen from "../screens/ProfileChange/ApplyProfileChangeScreen";
+import ProfileChangeHistoryScreen from "../screens/ProfileChange/ProfileChangeHistoryScreen";
+import ProfileChangeApprovalsScreen from "../screens/ProfileChange/ProfileChangeApprovalsScreen";
+import ProfileChangeDetailScreen from "../screens/ProfileChange/ProfileChangeDetailScreen";
 import ModulePlaceholderScreen from "../screens/ModulePlaceholderScreen";
 import { useGlobalState } from "../context/GlobalContext";
 
@@ -56,6 +65,15 @@ const StackNavigator = () => {
             <RootStack.Screen name="LeaveHistory" component={LeaveHistoryScreen} />
             <RootStack.Screen name="TeamLeaveHistory" component={TeamLeaveHistoryScreen} />
             <RootStack.Screen name="LeaveBalance" component={LeaveBalanceScreen} />
+            <RootStack.Screen name="TimeChangeHome" component={TimeChangeHomeScreen} />
+            <RootStack.Screen name="ApplyTimeChange" component={ApplyTimeChangeScreen} />
+            <RootStack.Screen name="TimeChangeHistory" component={TimeChangeHistoryScreen} />
+            <RootStack.Screen name="TimeChangeApprovals" component={TimeChangeApprovalsScreen} />
+            <RootStack.Screen name="ProfileChangeHome" component={ProfileChangeHomeScreen} />
+            <RootStack.Screen name="ApplyProfileChange" component={ApplyProfileChangeScreen} />
+            <RootStack.Screen name="ProfileChangeHistory" component={ProfileChangeHistoryScreen} />
+            <RootStack.Screen name="ProfileChangeApprovals" component={ProfileChangeApprovalsScreen} />
+            <RootStack.Screen name="ProfileChangeDetail" component={ProfileChangeDetailScreen} />
             <RootStack.Screen name="ModulePlaceholder" component={ModulePlaceholderScreen} />
           </RootStack.Group>
         )}
