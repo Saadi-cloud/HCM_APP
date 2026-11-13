@@ -1,11 +1,7 @@
 import { resolveSessionExpiry, stripSensitiveAuthFields } from "../utils/session.js";
 
-export function buildLoginRequest({ username, password, company, financialYear }) {
+export function buildLoginRequest({ username, password }) {
   const trimmedUsername = String(username ?? "").trim();
-  const companyId = Number(company?.companyId);
-  const financialYearId = Number(financialYear?.financialYearId);
-  const startingDate = financialYear?.startingDate ?? financialYear?.saleYearStartDate ?? null;
-  const endingDate = financialYear?.endingDate ?? financialYear?.saleYearEndDate ?? null;
 
   if (!trimmedUsername) {
     throw new Error("User Name is required.");
@@ -13,24 +9,10 @@ export function buildLoginRequest({ username, password, company, financialYear }
   if (!password) {
     throw new Error("Password is required.");
   }
-  if (!Number.isFinite(companyId) || companyId <= 0) {
-    throw new Error("Company is required.");
-  }
-  if (!Number.isFinite(financialYearId) || financialYearId <= 0) {
-    throw new Error("Financial year is required.");
-  }
-  if (!startingDate || !endingDate) {
-    throw new Error("The selected financial year is missing its start or end date.");
-  }
 
   return {
     username: trimmedUsername,
     password,
-    companyId,
-    financialYearId,
-    startingDate,
-    endingDate,
-    companyName: company?.companyName ?? null,
   };
 }
 
@@ -54,7 +36,10 @@ export function sanitizeAuthResponse(data, now = Date.now()) {
     };
   }
 
-  const expiresAt = resolveSessionExpiry(token, data.expiryMinutes, now);
+  const expiresAt = resolveSessionExpiry(token, data.expiryMinutes, now, {
+    expiresAtUtc: data.expiresAtUtc,
+    expiresInSeconds: data.expiresInSeconds,
+  });
   if (!expiresAt) {
     return {
       ok: false,
@@ -63,18 +48,22 @@ export function sanitizeAuthResponse(data, now = Date.now()) {
   }
 
   const departmentId = Number(data.departmentId);
+  const companyId = Number(data.companyId);
+  const financialYearId = Number(data.financialYearId);
   const session = stripSensitiveAuthFields({
     userId,
     username: data.username ?? null,
     employeeId,
     departmentId: Number.isFinite(departmentId) && departmentId > 0 ? departmentId : null,
-    companyId: Number(data.companyId),
+    companyId: Number.isFinite(companyId) && companyId > 0 ? companyId : null,
     companyName: data.companyName ?? null,
-    financialYearId: Number(data.financialYearId),
-    startingDate: data.startingDate ?? null,
-    endingDate: data.endingDate ?? null,
+    financialYearId: Number.isFinite(financialYearId) && financialYearId > 0 ? financialYearId : null,
+    startingDate: data.financialYearStartDate ?? data.startingDate ?? null,
+    endingDate: data.financialYearEndDate ?? data.endingDate ?? null,
     // Never persist password even if the Auth reply still includes it.
     attLeaveRole: data.attLeaveRole ?? data.role ?? null,
+    tokenType: data.tokenType ?? "Bearer",
+    expiresInSeconds: Number(data.expiresInSeconds) > 0 ? Number(data.expiresInSeconds) : null,
     expiryMinutes: data.expiryMinutes ?? null,
     server: data.server ?? null,
     expiresAt,

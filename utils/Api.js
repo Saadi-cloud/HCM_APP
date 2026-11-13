@@ -19,7 +19,7 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   const url = String(config.url ?? "");
-  const isLogin = url === "/Auth" || url.endsWith("/Auth");
+  const isLogin = isAuthLoginUrl(url);
   if (authToken && !isLogin) {
     config.headers.Authorization = `Bearer ${authToken}`;
   }
@@ -30,10 +30,20 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = String(error?.config?.url ?? "");
-    const isLogin = url === "/Auth" || url.endsWith("/Auth");
+    const isLogin = isAuthLoginUrl(url);
     if (error?.response?.status === 401 && !isLogin && unauthorizedHandler) {
       unauthorizedHandler();
     }
     return Promise.reject(error);
   }
 );
+
+function isAuthLoginUrl(url) {
+  const path = String(url ?? "");
+  return (
+    path === "/Auth" ||
+    path.endsWith("/Auth") ||
+    path === "/Auth/MobileLogin" ||
+    path.endsWith("/Auth/MobileLogin")
+  );
+}

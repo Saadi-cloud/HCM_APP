@@ -47,9 +47,19 @@ export function getJwtExpiryMs(token) {
   }
 }
 
-export function resolveSessionExpiry(token, expiryMinutes, now = Date.now()) {
+export function resolveSessionExpiry(token, expiryMinutes, now = Date.now(), extras = {}) {
+  if (extras?.expiresAtUtc) {
+    const utcMs = Date.parse(extras.expiresAtUtc);
+    if (Number.isFinite(utcMs) && utcMs > 0) return utcMs;
+  }
+
   const jwtExpiry = getJwtExpiryMs(token);
   if (jwtExpiry) return jwtExpiry;
+
+  const seconds = Number(extras?.expiresInSeconds);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return now + seconds * 1000;
+  }
 
   const minutes = Number(expiryMinutes);
   if (Number.isFinite(minutes) && minutes > 0) {

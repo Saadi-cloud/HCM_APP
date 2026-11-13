@@ -1,34 +1,20 @@
 import assert from "assert";
 import { buildLoginRequest, sanitizeAuthResponse } from "./authService.js";
 
-const company = { companyId: 1, companyName: "Digital World Pakistan (Pvt.) Ltd." };
-const financialYear = {
-  financialYearId: 2,
-  startingDate: "2026-07-01T00:00:00",
-  endingDate: "2027-06-30T00:00:00",
-  financialYearStatus: "Yes",
-};
-
 const request = buildLoginRequest({
-  username: " admin ",
-  password: "secret",
-  company,
-  financialYear,
+  username: " muhammad.saad@ecostar.com.pk ",
+  password: "Test@123",
 });
 
 assert.deepStrictEqual(request, {
-  username: "admin",
-  password: "secret",
-  companyId: 1,
-  financialYearId: 2,
-  startingDate: "2026-07-01T00:00:00",
-  endingDate: "2027-06-30T00:00:00",
-  companyName: "Digital World Pakistan (Pvt.) Ltd.",
+  username: "muhammad.saad@ecostar.com.pk",
+  password: "Test@123",
 });
-assert.strictEqual(Object.hasOwn(request, "token"), false);
-assert.strictEqual(Object.hasOwn(request, "userId"), false);
+assert.strictEqual(Object.hasOwn(request, "companyId"), false);
+assert.strictEqual(Object.hasOwn(request, "financialYearId"), false);
 
-assert.throws(() => buildLoginRequest({ username: "", password: "x", company, financialYear }));
+assert.throws(() => buildLoginRequest({ username: "", password: "x" }));
+assert.throws(() => buildLoginRequest({ username: "admin", password: "" }));
 
 function makeToken(exp) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -38,35 +24,40 @@ function makeToken(exp) {
 const token = makeToken(1_800_000_000);
 const sanitized = sanitizeAuthResponse(
   {
-    userId: 1,
-    username: "admin",
-    password: "secret",
-    companyId: 1,
     token,
-    expiryMinutes: 100,
-    financialYearId: 2,
-    startingDate: "2026-07-01T00:00:00",
-    endingDate: "2027-06-30T00:00:00",
-    companyName: company.companyName,
-    server: null,
-    employeeId: 180,
+    tokenType: "Bearer",
+    expiresAtUtc: "2026-12-12T12:56:56.4436844Z",
+    expiresInSeconds: 2591999,
+    userId: 24,
+    username: "muhammad.saad@ecostar.com.pk",
+    employeeId: 488,
     departmentId: 12,
-    attLeaveRole: "MANAGER",
+    attLeaveRole: "EMPLOYEE",
+    companyId: 1,
+    companyName: "Digital World Pakistan (Pvt.) Ltd.",
+    financialYearId: 2,
+    financialYearStartDate: "2026-07-01T00:00:00",
+    financialYearEndDate: "2027-06-30T00:00:00",
+    password: "should-not-persist",
   },
   1_000
 );
 
 assert.strictEqual(sanitized.ok, true);
 assert.strictEqual(sanitized.token, token);
-assert.strictEqual(sanitized.session.employeeId, 180);
+assert.strictEqual(sanitized.session.employeeId, 488);
 assert.strictEqual(sanitized.session.departmentId, 12);
-assert.strictEqual(sanitized.session.attLeaveRole, "MANAGER");
-assert.strictEqual(sanitized.session.expiresAt, 1_800_000_000 * 1000);
+assert.strictEqual(sanitized.session.attLeaveRole, "EMPLOYEE");
+assert.strictEqual(sanitized.session.companyId, 1);
+assert.strictEqual(sanitized.session.financialYearId, 2);
+assert.strictEqual(sanitized.session.startingDate, "2026-07-01T00:00:00");
+assert.strictEqual(sanitized.session.endingDate, "2027-06-30T00:00:00");
+assert.strictEqual(sanitized.session.expiresAt, Date.parse("2026-12-12T12:56:56.4436844Z"));
 assert.strictEqual(Object.hasOwn(sanitized.session, "password"), false);
 assert.strictEqual(Object.hasOwn(sanitized.session, "token"), false);
 
 const missingEmployee = sanitizeAuthResponse(
-  { userId: 1, token, employeeId: 0, expiryMinutes: 10 },
+  { userId: 1, token, employeeId: 0, expiresInSeconds: 100 },
   1_000
 );
 assert.strictEqual(missingEmployee.ok, false);

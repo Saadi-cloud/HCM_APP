@@ -30,17 +30,12 @@ import {
   watchPosition,
 } from "../services/locationService";
 import {
-  addTestOfficeAtPosition,
-  clearTestOffices,
   getAuthorizedOffices,
+  getOfficeLocationErrorMessage,
 } from "../services/officeLocationService";
 import { evaluateGeofence, usableOffices } from "../utils/geofence";
 import { READING_ISSUE_MESSAGES, validateReading } from "../utils/locationQuality";
-import {
-  ATTENDANCE_SUBMISSION_ENABLED,
-  ATTENDANCE_TEST_MODE,
-  DUPLICATE_SUBMISSION_COOLDOWN_MS,
-} from "../constants/config";
+import { DUPLICATE_SUBMISSION_COOLDOWN_MS } from "../constants/config";
 import { theme } from "../constants/theme";
 
 const MAP_DELTA = 0.02;
@@ -78,6 +73,10 @@ const TimeScreen = ({ navigation }) => {
   const [locationError, setLocationError] = useState("");
   const [permissionBlocked, setPermissionBlocked] = useState(false);
   const [offices, setOffices] = useState([]);
+  const [officesError, setOfficesError] = useState("");
+  const [officesLoading, setOfficesLoading] = useState(false);
+  const [selectedLocationId, setSelectedLocationId] = useState(null);
+  const [manualLocationPick, setManualLocationPick] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -86,8 +85,49 @@ const TimeScreen = ({ navigation }) => {
   const mapOffices = usableOffices(offices);
 
   const loadOffices = useCallback(async () => {
-    setOffices(await getAuthorizedOffices(employeeId));
+    if (!(Number(employeeId) > 0)) {
+      setOffices([]);
+      setOfficesError("Employee ID is missing, so attendance locations cannot be loaded.");
+      return;
+    }
+    setOfficesLoading(true);
+    setOfficesError("");
+    try {
+      const next = await getAuthorizedOffices(employeeId);
+      setOffices(next);
+      setManualLocationPick(false);
+      setSelectedLocationId(null);
+    } catch (error) {
+      setOffices([]);
+      setOfficesError(getOfficeLocationErrorMessage(error));
+      setSelectedLocationId(null);
+      setManualLocationPick(false);
+    } finally {
+      setOfficesLoading(false);
+    }
   }, [employeeId]);
+
+  useEffect(() => {
+    if (!mapOffices.length) {
+      setSelectedLocationId(null);
+      return;
+    }
+
+    const stillValid =
+      selectedLocationId != null &&
+      mapOffices.some((office) => Number(office.locationId) === Number(selectedLocationId));
+
+    if (manualLocationPick && stillValid) return;
+
+    const autoId =
+      geofence.matches?.[0]?.office?.locationId ??
+      geofence.nearest?.office?.locationId ??
+      mapOffices.find((office) => office.isDefaultLocation)?.locationId ??
+      mapOffices[0]?.locationId ??
+      null;
+
+    setSelectedLocationId(autoId);
+  }, [geofence.matches, geofence.nearest, mapOffices, manualLocationPick, selectedLocationId]);
 
   const centerOn = useCallback((coords) => {
     if (!coords) return;
@@ -101,6 +141,19 @@ const TimeScreen = ({ navigation }) => {
       400
     );
   }, []);
+
+  const selectLocation = useCallback(
+    (locationId) => {
+      setSelectedLocationId(locationId);
+      setManualLocationPick(true);
+      const office = mapOffices.find((item) => Number(item.locationId) === Number(locationId));
+      if (office) {
+        followMap.current = false;
+        centerOn(office);
+      }
+    },
+    [centerOn, mapOffices]
+  );
 
   const refreshLocation = useCallback(async () => {
     if (busy.current) return null;
@@ -188,7 +241,8 @@ const TimeScreen = ({ navigation }) => {
     return () => clearTimeout(timer);
   }, [geofence.status, position?.heading]);
 
-  const canCapture = !locating && !locationError && geofence.allowed && reading.ok;
+  const canCapture =
+    !locating && !officesLoading && !locationError && !officesError && geofence.allowed && reading.ok;
 
   const handleCapturePress = () => {
     if (attendanceQuery.isLoading) return;
@@ -203,6 +257,7 @@ const TimeScreen = ({ navigation }) => {
     }
     if (!canCapture) {
       const message =
+        officesError ||
         locationError ||
         (!reading.ok && READING_ISSUE_MESSAGES[reading.issues[0]]) ||
         (geofence.status === "no_offices"
@@ -221,13 +276,6 @@ const TimeScreen = ({ navigation }) => {
 
     if (!isAuthenticated || !(Number(employeeId) > 0)) {
       Alert.alert("Session expired", "Please sign in again.");
-      return;
-    }
-    if (!ATTENDANCE_SUBMISSION_ENABLED) {
-      Alert.alert(
-        "Not available yet",
-        "Attendance submission is disabled in this build until server-side location and time validation is approved."
-      );
       return;
     }
     const last = lastSubmission.current;
@@ -320,36 +368,6 @@ const TimeScreen = ({ navigation }) => {
       ? "Attendance Complete"
       : "Check In";
 
-  const addTestOffice = () => {
-    if (!position) {
-      Alert.alert("No location", "Refresh your location first.");
-      return;
-    }
-    Alert.alert(
-      "Create test office",
-      "Your current GPS position will be saved as a TEST attendance office with a 1,000 m radius on this device only.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Create",
-          onPress: async () => {
-            try {
-              await addTestOfficeAtPosition(employeeId, position);
-              await loadOffices();
-            } catch (error) {
-              Alert.alert("Not saved", error?.message ?? "The test office could not be saved.");
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const removeTestOffices = async () => {
-    await clearTestOffices(employeeId);
-    await loadOffices();
-  };
-
   const hours = now.getHours();
   const period = hours >= 12 ? "PM" : "AM";
   const clock = `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -407,25 +425,32 @@ const TimeScreen = ({ navigation }) => {
               followMap.current = false;
             }}
           >
-            {mapOffices.map((office) => (
-              <Circle
-                key={`${office.locationId}-circle`}
-                center={{ latitude: office.latitude, longitude: office.longitude }}
-                radius={Number(office.radiusMeters)}
-                strokeColor={theme.navy}
-                strokeWidth={2}
-                fillColor="rgba(8, 55, 133, 0.12)"
-              />
-            ))}
-            {mapOffices.map((office) => (
-              <Marker
-                key={`${office.locationId}-marker`}
-                coordinate={{ latitude: office.latitude, longitude: office.longitude }}
-                title={office.locationName}
-                description={office.testOnly ? "Test office (development only)" : undefined}
-                pinColor={office.testOnly ? theme.orange : theme.navy}
-              />
-            ))}
+            {mapOffices.map((office) => {
+              const selected = Number(office.locationId) === Number(selectedLocationId);
+              return (
+                <Circle
+                  key={`${office.locationId}-circle`}
+                  center={{ latitude: office.latitude, longitude: office.longitude }}
+                  radius={Number(office.radiusMeters)}
+                  strokeColor={selected ? theme.orange : theme.navy}
+                  strokeWidth={selected ? 3 : 2}
+                  fillColor={selected ? "rgba(245, 102, 18, 0.16)" : "rgba(8, 55, 133, 0.12)"}
+                />
+              );
+            })}
+            {mapOffices.map((office) => {
+              const selected = Number(office.locationId) === Number(selectedLocationId);
+              return (
+                <Marker
+                  key={`${office.locationId}-marker`}
+                  coordinate={{ latitude: office.latitude, longitude: office.longitude }}
+                  title={office.locationName}
+                  description={selected ? "Selected site" : undefined}
+                  pinColor={selected ? theme.orange : theme.navy}
+                  onPress={() => selectLocation(office.locationId)}
+                />
+              );
+            })}
             <Marker
               coordinate={{ latitude: position.latitude, longitude: position.longitude }}
               anchor={{ x: 0.5, y: 0.5 }}
@@ -434,7 +459,7 @@ const TimeScreen = ({ navigation }) => {
               title="You"
               description={
                 geofence.status === "inside"
-                  ? `Inside ${geofence.nearest?.office?.locationName ?? "office"}`
+                  ? `Inside ${geofence.matches?.[0]?.office?.locationName ?? geofence.nearest?.office?.locationName ?? "office"}`
                   : "Outside office radius"
               }
               tracksViewChanges={tracksYouMarker}
@@ -466,6 +491,9 @@ const TimeScreen = ({ navigation }) => {
           error={locationError}
           position={position}
           geofence={geofence}
+          offices={mapOffices}
+          selectedLocationId={selectedLocationId}
+          onSelectLocation={selectLocation}
           readingIssues={position ? reading.issues : []}
         />
 
@@ -509,23 +537,12 @@ const TimeScreen = ({ navigation }) => {
           </TouchableOpacity>
         ) : null}
 
-        {ATTENDANCE_TEST_MODE ? (
-          <View style={styles.testPanel}>
-            <Text style={styles.testBadge}>TESTING ONLY</Text>
-            <Text style={styles.testNote}>
-              Production office assignments are not available yet. Test offices are stored on this device and are
-              disabled in release builds.
-            </Text>
-            <View style={styles.testActions}>
-              <TouchableOpacity style={styles.testButton} onPress={addTestOffice} disabled={!position}>
-                <Text style={styles.testButtonText}>Use my location as test office</Text>
-              </TouchableOpacity>
-              {offices.some((office) => office.testOnly) ? (
-                <TouchableOpacity style={styles.testClear} onPress={removeTestOffices}>
-                  <Text style={styles.testClearText}>Clear</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+        {officesError ? (
+          <View style={styles.officesError}>
+            <Text style={styles.officesErrorText}>{officesError}</Text>
+            <TouchableOpacity onPress={loadOffices}>
+              <Text style={styles.linkText}>Retry locations</Text>
+            </TouchableOpacity>
           </View>
         ) : null}
 
@@ -714,58 +731,18 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
   },
-  testPanel: {
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: theme.orange,
-    borderRadius: 14,
-    padding: 12,
-    backgroundColor: "#FFF7ED",
-    gap: 8,
-  },
-  testBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: theme.orange,
-    color: theme.white,
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    overflow: "hidden",
-  },
-  testNote: {
-    fontSize: 12,
-    color: "#7C2D12",
-    lineHeight: 17,
-  },
-  testActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  testButton: {
-    flex: 1,
-    borderRadius: 10,
-    backgroundColor: theme.white,
+  officesError: {
+    backgroundColor: "#FEF2F2",
     borderWidth: 1,
-    borderColor: theme.orange,
-    paddingVertical: 10,
-    alignItems: "center",
+    borderColor: "#FECACA",
+    borderRadius: 12,
+    padding: 12,
+    gap: 8,
   },
-  testButtonText: {
-    color: theme.orange,
-    fontWeight: "700",
+  officesErrorText: {
+    color: theme.danger,
     fontSize: 13,
-  },
-  testClear: {
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    justifyContent: "center",
-  },
-  testClearText: {
-    color: theme.muted,
-    fontWeight: "700",
+    fontWeight: "600",
   },
   captureButton: {
     flexDirection: "row",
