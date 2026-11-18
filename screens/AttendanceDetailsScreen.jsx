@@ -1,9 +1,9 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatMinutes, statusColor } from "./AttendanceHistoryScreen";
 import { recordDateKey } from "../services/attendancePayload";
 import { formatDateLabel, formatDateTimeLabel, parseApiDateTime } from "../utils/dateTime";
+import ScreenHeader from "../components/ScreenHeader";
 import { theme } from "../constants/theme";
 
 const flagLabel = (value) => {
@@ -60,13 +60,7 @@ const AttendanceDetailsScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>DETAILS</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Attendance details" onBack={() => navigation.goBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.summary}>
@@ -99,23 +93,7 @@ export default AttendanceDetailsScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: theme.navy,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    color: theme.white,
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: 2,
-  },
-  headerSpacer: {
-    width: 26,
+    backgroundColor: theme.white,
   },
   content: {
     flexGrow: 1,

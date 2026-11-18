@@ -22,6 +22,7 @@ import {
   getTimeChangeErrorMessage,
   rejectTimeChange,
 } from "../../services/timeChangeService";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 const PAGE_SIZE = 50;
@@ -55,7 +56,7 @@ const TimeChangeApprovalsScreen = ({ navigation }) => {
 
   const page = query.data;
   const items = page?.items ?? [];
-  const title = page?.scope || "TIME CHANGE APPROVALS";
+  const title = page?.scope || "Time change approvals";
   const totalPages = Math.max(1, Math.ceil((page?.totalCount || 0) / PAGE_SIZE));
 
   const openAction = (item, type) => {
@@ -92,15 +93,7 @@ const TimeChangeApprovalsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {String(title).toUpperCase()}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
 
       <View style={styles.filters}>
         <Text style={styles.count}>
@@ -215,24 +208,7 @@ const TimeChangeApprovalsScreen = ({ navigation }) => {
 export default TimeChangeApprovalsScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    flex: 1,
-    color: theme.white,
-    fontSize: 13,
-    fontWeight: "800",
-    letterSpacing: 0.4,
-    textAlign: "center",
-    marginHorizontal: 8,
-  },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   filters: {
     backgroundColor: theme.background,
     paddingHorizontal: 16,
@@ -252,7 +228,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   pageButton: {
-    backgroundColor: theme.navy,
+    backgroundColor: theme.primary,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,

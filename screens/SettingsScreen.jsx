@@ -6,6 +6,7 @@ import Constants from "expo-constants";
 import { useGlobalState } from "../context/GlobalContext";
 import ScreenHeader from "../components/ScreenHeader";
 import { getBiometricSupport } from "../utils/biometrics";
+import { sendTestError, sentryEnabled } from "../utils/sentry";
 import { theme } from "../constants/theme";
 
 const SettingsScreen = ({ navigation }) => {
@@ -70,6 +71,18 @@ const SettingsScreen = ({ navigation }) => {
           <InfoRow label="Company" value={authData?.companyName} />
           <InfoRow label="App version" value={Constants.expoConfig?.version} />
         </View>
+
+        {sentryEnabled ? (
+          <TouchableOpacity
+            style={styles.testError}
+            onPress={() => {
+              sendTestError();
+              Alert.alert("Sent", "A test error was sent to Sentry.");
+            }}
+          >
+            <Text style={styles.testErrorText}>Send test error</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <TouchableOpacity style={styles.signOut} onPress={confirmSignOut}>
           <Ionicons name="log-out-outline" size={20} color={theme.white} />
@@ -161,6 +174,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     flexShrink: 1,
     textAlign: "right",
+  },
+  testError: {
+    alignItems: "center",
+    borderRadius: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+    backgroundColor: theme.soft,
+  },
+  testErrorText: {
+    color: theme.primary,
+    fontSize: 14,
+    fontWeight: "700",
   },
   signOut: {
     flexDirection: "row",

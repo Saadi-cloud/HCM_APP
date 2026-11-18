@@ -28,7 +28,9 @@ import {
 } from "../../services/profileChangeService";
 import { dateKeyFromPicker, pickerDateFromKey } from "../../utils/dateTime";
 import { formatSlashDate } from "../../utils/leaveDays";
-import { theme } from "../../constants/theme";
+import ScreenHeader from "../../components/ScreenHeader";
+import EmptyState from "../../components/EmptyState";
+import { cardShadow, theme, tones } from "../../constants/theme";
 
 const GENDERS = ["Male", "Female", "Other"];
 const MARITAL = ["Single", "Married", "Widowed", "Divorced"];
@@ -274,26 +276,27 @@ const ApplyProfileChangeScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>UPDATE PROFILE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Update profile" onBack={() => navigation.goBack()} />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {formQuery.isLoading || !profile ? (
-          <ActivityIndicator color={theme.white} style={styles.loader} />
-        ) : formQuery.isError ? (
+      <KeyboardAvoidingView style={[styles.flex, styles.body]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {formQuery.isError ? (
           <View style={styles.errorBox}>
-            <Text style={styles.errorText}>{getProfileChangeErrorMessage(formQuery.error)}</Text>
-            <TouchableOpacity onPress={() => formQuery.refetch()}>
-              <Text style={styles.retry}>Try again</Text>
-            </TouchableOpacity>
+            <EmptyState
+              error
+              icon="cloud-offline-outline"
+              message={getProfileChangeErrorMessage(formQuery.error)}
+              actionLabel="Try again"
+              onAction={() => formQuery.refetch()}
+            />
           </View>
+        ) : formQuery.isLoading || !profile ? (
+          <ActivityIndicator color={theme.primary} style={styles.loader} />
         ) : (
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View>
+              <Text style={styles.title}>Profile change</Text>
+              <Text style={styles.subtitle}>Edit your details and send them to HR for approval.</Text>
+            </View>
             {pending ? (
               <View style={styles.pendingCard}>
                 <Text style={styles.pendingTitle}>Pending request {pending.requestNo}</Text>
@@ -329,7 +332,7 @@ const ApplyProfileChangeScreen = ({ navigation }) => {
               {photo ? <Image source={{ uri: photo }} style={styles.photo} /> : <Text style={styles.hint}>No photo yet</Text>}
               {!readOnly ? (
                 <TouchableOpacity style={styles.photoBtn} onPress={choosePictureSource}>
-                  <Ionicons name="camera-outline" size={18} color={theme.navy} />
+                  <Ionicons name="camera-outline" size={18} color={theme.primary} />
                   <Text style={styles.photoBtnText}>{newPicture ? "Change selected photo" : "Change photo"}</Text>
                 </TouchableOpacity>
               ) : null}
@@ -664,7 +667,10 @@ const ApplyProfileChangeScreen = ({ navigation }) => {
                   {submitMutation.isPending ? (
                     <ActivityIndicator color={theme.white} />
                   ) : (
-                    <Text style={styles.submitText}>SUBMIT FOR APPROVAL</Text>
+                    <>
+                      <Ionicons name="checkmark" size={18} color={theme.white} />
+                      <Text style={styles.submitText}>Submit for approval</Text>
+                    </>
                   )}
                 </TouchableOpacity>
               </>
@@ -770,107 +776,110 @@ function ChipRow({ label, options, value, onChange, disabled }) {
 export default ApplyProfileChangeScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
+  screen: { flex: 1, backgroundColor: theme.white },
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: { color: theme.white, fontSize: 16, fontWeight: "800", letterSpacing: 1 },
-  headerSpacer: { width: 26 },
+  body: { backgroundColor: theme.background },
   loader: { marginTop: 40 },
-  errorBox: { padding: 24, gap: 10 },
-  errorText: { color: theme.white },
-  retry: { color: theme.yellow, fontWeight: "700" },
-  content: { backgroundColor: theme.background, padding: 16, gap: 12, paddingBottom: 40 },
+  errorBox: { padding: 18 },
+  content: { backgroundColor: theme.background, padding: 18, gap: 14, paddingBottom: 40 },
+  title: { fontSize: 22, fontWeight: "800", color: theme.navy, letterSpacing: -0.8 },
+  subtitle: { fontSize: 12, color: theme.muted, marginTop: 6 },
   pendingCard: {
-    backgroundColor: "#FFF7ED",
-    borderRadius: 12,
+    backgroundColor: tones.amber.background,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#FDBA74",
+    borderColor: "#F6DDA8",
     padding: 14,
     gap: 6,
   },
-  pendingTitle: { fontWeight: "800", color: theme.orange },
+  pendingTitle: { fontWeight: "800", color: tones.amber.color },
   pendingLine: { color: theme.text, fontSize: 13 },
   withdrawBtn: { alignSelf: "flex-start", marginTop: 4 },
   withdrawText: { color: theme.danger, fontWeight: "800" },
   card: {
     backgroundColor: theme.white,
-    borderRadius: 12,
+    borderRadius: 19,
     borderWidth: 1,
-    borderColor: theme.border,
-    padding: 14,
-    gap: 10,
+    borderColor: "#E1EAF3",
+    padding: 17,
+    gap: 12,
+    ...cardShadow,
   },
-  section: { fontSize: 15, fontWeight: "800", color: theme.navy },
+  section: { fontSize: 14, fontWeight: "800", color: theme.navy },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  add: { color: theme.navy, fontWeight: "800" },
-  remove: { color: theme.danger, fontWeight: "700", marginTop: 4 },
-  official: { fontWeight: "700", color: theme.text },
-  officialLine: { color: theme.muted, fontSize: 13 },
-  photo: { width: 96, height: 96, borderRadius: 12, backgroundColor: theme.border },
+  add: {
+    color: theme.primary,
+    fontWeight: "800",
+    fontSize: 12,
+    backgroundColor: theme.soft,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 9,
+    overflow: "hidden",
+  },
+  remove: { color: theme.danger, fontWeight: "700", marginTop: 4, fontSize: 13 },
+  official: { fontWeight: "800", color: theme.text, fontSize: 15 },
+  officialLine: { color: theme.muted, fontSize: 12 },
+  photo: { width: 96, height: 96, borderRadius: 24, backgroundColor: theme.soft },
   photoBtn: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
+    borderRadius: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: theme.background,
+    backgroundColor: theme.soft,
   },
-  photoBtnText: { color: theme.navy, fontWeight: "700" },
+  photoBtnText: { color: theme.primary, fontWeight: "800", fontSize: 13 },
   hint: { color: theme.muted, fontSize: 12 },
-  fieldWrap: { gap: 6 },
-  label: { fontSize: 13, fontWeight: "700", color: theme.text },
+  fieldWrap: { gap: 8 },
+  label: { fontSize: 12, fontWeight: "700", color: "#324B63" },
   input: {
+    minHeight: 47,
     borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 10,
+    borderColor: "#DBE5EE",
+    borderRadius: 12,
     backgroundColor: theme.white,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     color: theme.text,
+    fontSize: 13,
   },
-  multiline: { minHeight: 72, textAlignVertical: "top" },
+  multiline: { minHeight: 76, textAlignVertical: "top" },
   dateBtn: {
     borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 10,
-    padding: 12,
+    borderColor: "#DBE5EE",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     backgroundColor: theme.white,
   },
-  dateValue: { marginTop: 4, fontWeight: "700", color: theme.navy },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  dateValue: { marginTop: 4, fontWeight: "700", color: theme.text, fontSize: 13 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   chip: {
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: theme.border,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderColor: "#DFE8F0",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     backgroundColor: theme.white,
   },
-  chipSelected: { backgroundColor: theme.navy, borderColor: theme.navy },
-  chipText: { color: theme.text, fontWeight: "600", fontSize: 13 },
+  chipSelected: { backgroundColor: theme.primary, borderColor: theme.primary },
+  chipText: { color: "#536F88", fontWeight: "700", fontSize: 12 },
   chipTextSelected: { color: theme.white },
   subCard: {
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 10,
+    borderRadius: 14,
     padding: 12,
     gap: 10,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: theme.background,
+    borderWidth: 1,
+    borderColor: "#E8EEF4",
   },
   remarks: {
     minHeight: 80,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: "#DBE5EE",
     borderRadius: 12,
     backgroundColor: theme.white,
     padding: 12,
@@ -878,20 +887,22 @@ const styles = StyleSheet.create({
     color: theme.text,
   },
   submit: {
-    marginTop: 4,
-    backgroundColor: theme.navy,
-    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: theme.primary,
+    borderRadius: 14,
     paddingVertical: 15,
     alignItems: "center",
+    justifyContent: "center",
   },
   disabled: { opacity: 0.65 },
-  submitText: { color: theme.white, fontWeight: "800", letterSpacing: 1 },
+  submitText: { color: theme.white, fontWeight: "800", fontSize: 15 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(8,20,45,0.45)" },
   backdropCenter: { flex: 1, justifyContent: "center", backgroundColor: "rgba(8,20,45,0.45)", padding: 24 },
-  sheet: { backgroundColor: theme.white, borderRadius: 16, padding: 16, gap: 10 },
+  sheet: { backgroundColor: theme.white, borderRadius: 18, padding: 16, gap: 10 },
   sheetTitle: { fontSize: 16, fontWeight: "800", color: theme.navy },
   sheetActions: { flexDirection: "row", justifyContent: "space-between", paddingTop: 4 },
   cancelText: { color: theme.muted, fontSize: 16, fontWeight: "600" },
-  doneText: { color: theme.navy, fontSize: 16, fontWeight: "700" },
+  doneText: { color: theme.primary, fontSize: 16, fontWeight: "700" },
   dangerText: { color: theme.danger, fontSize: 16, fontWeight: "800" },
 });

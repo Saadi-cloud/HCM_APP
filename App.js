@@ -1,16 +1,19 @@
 import { StatusBar } from "expo-status-bar";
 import StackNavigator from "./navigators/StackNavigator";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { GlobalProvider } from "./context/GlobalContext";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import useInAppUpdates from "./utils/useInAppUpdates";
 import useEASUpdates from "./utils/useEASUpdates";
 import IOSUpdatePopup from "./components/IOSUpdatePopup";
+import OfflineBanner from "./components/OfflineBanner";
+import { queryClient, wireQueryLifecycle } from "./utils/queryClient";
+import { initSentry, wrapRoot } from "./utils/sentry";
 
-// ✅ Create QueryClient outside component
-const queryClient = new QueryClient();
+initSentry();
+wireQueryLifecycle();
 
-export default function App() {
+function App() {
   // Store binary updates (Play Store / App Store)
   useInAppUpdates();
   // OTA JS/asset updates to all devices (EAS Update)
@@ -21,6 +24,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <GlobalProvider>
           <StackNavigator />
+          <OfflineBanner />
           <IOSUpdatePopup />
           <StatusBar style="auto" />
         </GlobalProvider>
@@ -28,3 +32,5 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
+export default wrapRoot(App);

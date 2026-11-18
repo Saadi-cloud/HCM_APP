@@ -22,6 +22,7 @@ import {
   getProfileChangeErrorMessage,
   rejectProfileChange,
 } from "../../services/profileChangeService";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 const ProfileChangeApprovalsScreen = ({ navigation }) => {
@@ -89,15 +90,7 @@ const ProfileChangeApprovalsScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          PROFILE APPROVALS
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Profile approvals" onBack={() => navigation.goBack()} />
 
       <View style={styles.filters}>
         <Text style={styles.count}>
@@ -197,24 +190,7 @@ const ProfileChangeApprovalsScreen = ({ navigation }) => {
 export default ProfileChangeApprovalsScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    flex: 1,
-    color: theme.white,
-    fontSize: 14,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    textAlign: "center",
-    marginHorizontal: 8,
-  },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   filters: {
     backgroundColor: theme.background,
     paddingHorizontal: 16,

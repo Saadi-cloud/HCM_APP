@@ -32,7 +32,7 @@ const LoginScreen = () => {
   const [UserNameError, setUserNameError] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
-  const { login, setSelectedCompany, setSelectedYear } = useGlobalState();
+  const { login } = useGlobalState();
 
   const loginMutation = useMutation({
     mutationFn: async (credentials) => {
@@ -44,13 +44,6 @@ const LoginScreen = () => {
       if (!result.ok) {
         Alert.alert("Login Failed", result.message);
         return;
-      }
-
-      if (result.session.companyId) {
-        setSelectedCompany(String(result.session.companyId));
-      }
-      if (result.session.financialYearId) {
-        setSelectedYear(result.session.financialYearId);
       }
 
       await login({

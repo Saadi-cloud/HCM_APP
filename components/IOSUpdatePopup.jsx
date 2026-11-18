@@ -46,7 +46,7 @@ export default function IOSUpdatePopup() {
         setShowPopup(true);
       }
     } catch (error) {
-      console.log("iOS update check error:", error);
+      if (__DEV__) console.warn("iOS update check error:", error?.message ?? error);
     } finally {
       isCheckingRef.current = false;
     }
@@ -71,7 +71,7 @@ export default function IOSUpdatePopup() {
       const canOpenItms = await Linking.canOpenURL(IOS_APP_STORE_ITMS_URL);
       await Linking.openURL(canOpenItms ? IOS_APP_STORE_ITMS_URL : storeUrl);
     } catch (error) {
-      console.log("Could not open App Store:", error);
+      if (__DEV__) console.warn("Could not open App Store:", error?.message ?? error);
     }
   };
 

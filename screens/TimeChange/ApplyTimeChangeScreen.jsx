@@ -25,7 +25,9 @@ import {
 } from "../../services/timeChangeService";
 import { businessDateKey, dateKeyFromPicker, formatTimeLabel, parseApiDateTime, pickerDateFromKey } from "../../utils/dateTime";
 import { formatSlashDate } from "../../utils/leaveDays";
-import { theme } from "../../constants/theme";
+import ScreenHeader from "../../components/ScreenHeader";
+import StatusPill from "../../components/StatusPill";
+import { cardShadow, theme, tones } from "../../constants/theme";
 
 function pad(value) {
   return String(value).padStart(2, "0");
@@ -211,151 +213,174 @@ const ApplyTimeChangeScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>APPLY TIME CHANGE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Apply time change" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity style={styles.dateCard} onPress={openDate}>
-            <Text style={styles.label}>Attendance Date</Text>
-            <View style={styles.dateRow}>
-              <Text style={styles.dateValue}>{formatSlashDate(attendanceDate)}</Text>
-              <Ionicons name="calendar-outline" size={18} color={theme.navy} />
-            </View>
-          </TouchableOpacity>
+          <Text style={styles.title}>Correct attendance</Text>
+          <Text style={styles.subtitle}>Request a change to a day's check-in, check-out or status.</Text>
 
-          {formQuery.isLoading ? <ActivityIndicator color={theme.navy} /> : null}
-          {formQuery.isError ? (
-            <Text style={styles.errorText}>{getTimeChangeErrorMessage(formQuery.error)}</Text>
-          ) : null}
+          <View style={styles.card}>
+            <Text style={styles.label}>Attendance date</Text>
+            <TouchableOpacity style={styles.control} onPress={openDate} accessibilityLabel="Attendance date">
+              <Text style={styles.controlText}>{formatSlashDate(attendanceDate)}</Text>
+              <Ionicons name="calendar-outline" size={16} color={theme.primary} />
+            </TouchableOpacity>
 
-          {form ? (
-            <>
-              <View style={styles.infoCard}>
-                <Text style={styles.infoTitle}>{form.employeeName || "Attendance day"}</Text>
-                <Text style={styles.infoLine}>
-                  In {formatTimeLabel(parseApiDateTime(form.day?.actualIn))} · Out{" "}
-                  {formatTimeLabel(parseApiDateTime(form.day?.actualOut))} · {form.day?.attendanceStatus || "—"}
-                </Text>
-                <Text style={styles.infoLine}>
-                  Monthly quota {form.quota?.used ?? 0}/{form.quota?.limit ?? 0}
-                  {form.quota?.limitReached ? " · limit reached" : ""}
-                </Text>
+            {formQuery.isLoading ? <ActivityIndicator color={theme.primary} style={styles.loader} /> : null}
+            {formQuery.isError ? (
+              <Text style={styles.errorText}>{getTimeChangeErrorMessage(formQuery.error)}</Text>
+            ) : null}
+
+            {form ? (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.infoHead}>
+                  <Text style={styles.infoTitle} numberOfLines={1}>
+                    {form.employeeName || "Attendance day"}
+                  </Text>
+                  {form.day?.attendanceStatus ? <StatusPill status={form.day.attendanceStatus} /> : null}
+                </View>
+                <View style={styles.statLine}>
+                  <Stat label="Actual in" value={formatTimeLabel(parseApiDateTime(form.day?.actualIn))} />
+                  <Stat label="Actual out" value={formatTimeLabel(parseApiDateTime(form.day?.actualOut))} />
+                  <Stat
+                    label="Monthly quota"
+                    value={`${form.quota?.used ?? 0}/${form.quota?.limit ?? 0}`}
+                    warn={form.quota?.limitReached}
+                  />
+                </View>
                 {form.pendingRequestNo ? (
                   <Text style={styles.pending}>Pending on this date: {form.pendingRequestNo}</Text>
                 ) : null}
-              </View>
+              </>
+            ) : null}
+          </View>
 
-              {canApplyForOthers ? (
-                <>
-                  <Text style={styles.label}>Employee ID (optional for HR/Admin)</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={targetEmployeeId == null ? "" : String(targetEmployeeId)}
-                    onChangeText={(text) => setTargetEmployeeId(text.replace(/[^\d]/g, "") || null)}
-                    keyboardType="number-pad"
-                    placeholder="Leave empty to apply for yourself"
-                    placeholderTextColor="#9CA3AF"
-                  />
-                </>
-              ) : null}
+          {form ? (
+            <>
+              <View style={[styles.card, styles.formCard]}>
+                <Text style={styles.cardTitle}>Request details</Text>
 
-              <Text style={styles.label}>Request Type</Text>
-              <View style={[styles.dropdownWrap, { zIndex: typeOpen ? 3000 : 1000 }]}>
-                <DropDownPicker
-                  open={typeOpen}
-                  value={requestType}
-                  items={typeItems}
-                  setOpen={(open) => {
-                    setTypeOpen(open);
-                    if (open) {
-                      setReasonOpen(false);
-                      setStatusOpen(false);
-                    }
-                  }}
-                  setValue={setRequestType}
-                  placeholder="Select"
-                  listMode="SCROLLVIEW"
-                  style={styles.dropdown}
-                  dropDownContainerStyle={styles.dropdownContainer}
-                />
-              </View>
-
-              {selectedType?.needsTimeIn ? (
-                <TouchableOpacity style={styles.fieldButton} onPress={() => openTime("in")}>
-                  <Text style={styles.label}>Requested Time In</Text>
-                  <Text style={styles.fieldValue}>{requestedTimeIn || "Select HH:mm"}</Text>
-                </TouchableOpacity>
-              ) : null}
-
-              {selectedType?.needsTimeOut ? (
-                <TouchableOpacity style={styles.fieldButton} onPress={() => openTime("out")}>
-                  <Text style={styles.label}>Requested Time Out</Text>
-                  <Text style={styles.fieldValue}>{requestedTimeOut || "Select HH:mm"}</Text>
-                </TouchableOpacity>
-              ) : null}
-
-              {selectedType?.needsStatus ? (
-                <>
-                  <Text style={styles.label}>Requested Status</Text>
-                  <View style={[styles.dropdownWrap, { zIndex: statusOpen ? 3000 : 900 }]}>
-                    <DropDownPicker
-                      open={statusOpen}
-                      value={requestedStatus}
-                      items={statusItems}
-                      setOpen={(open) => {
-                        setStatusOpen(open);
-                        if (open) {
-                          setTypeOpen(false);
-                          setReasonOpen(false);
-                        }
-                      }}
-                      setValue={setRequestedStatus}
-                      placeholder="Select"
-                      listMode="SCROLLVIEW"
-                      style={styles.dropdown}
-                      dropDownContainerStyle={styles.dropdownContainer}
+                {canApplyForOthers ? (
+                  <>
+                    <Text style={styles.label}>
+                      Employee ID <Text style={styles.optional}>(optional for HR/Admin)</Text>
+                    </Text>
+                    <TextInput
+                      style={[styles.control, styles.input]}
+                      value={targetEmployeeId == null ? "" : String(targetEmployeeId)}
+                      onChangeText={(text) => setTargetEmployeeId(text.replace(/[^\d]/g, "") || null)}
+                      keyboardType="number-pad"
+                      placeholder="Leave empty to apply for yourself"
+                      placeholderTextColor="#9FB0C1"
                     />
-                  </View>
-                </>
-              ) : null}
+                  </>
+                ) : null}
 
-              <Text style={styles.label}>Reason</Text>
-              <View style={[styles.dropdownWrap, { zIndex: reasonOpen ? 3000 : 800 }]}>
-                <DropDownPicker
-                  open={reasonOpen}
-                  value={attReasonId}
-                  items={reasonItems}
-                  setOpen={(open) => {
-                    setReasonOpen(open);
-                    if (open) {
-                      setTypeOpen(false);
-                      setStatusOpen(false);
-                    }
-                  }}
-                  setValue={setAttReasonId}
-                  placeholder="Select"
-                  listMode="SCROLLVIEW"
-                  style={styles.dropdown}
-                  dropDownContainerStyle={styles.dropdownContainer}
+                <Text style={styles.label}>
+                  Request type <Text style={styles.required}>*</Text>
+                </Text>
+                <View style={[styles.dropdownWrap, { zIndex: typeOpen ? 3000 : 1000 }]}>
+                  <DropDownPicker
+                    open={typeOpen}
+                    value={requestType}
+                    items={typeItems}
+                    setOpen={(open) => {
+                      setTypeOpen(open);
+                      if (open) {
+                        setReasonOpen(false);
+                        setStatusOpen(false);
+                      }
+                    }}
+                    setValue={setRequestType}
+                    placeholder="Select type"
+                    listMode="SCROLLVIEW"
+                    style={styles.dropdown}
+                    dropDownContainerStyle={styles.dropdownContainer}
+                    placeholderStyle={styles.placeholder}
+                    textStyle={styles.dropdownText}
+                  />
+                </View>
+
+                {selectedType?.needsTimeIn || selectedType?.needsTimeOut ? (
+                  <View style={styles.timeGrid}>
+                    {selectedType?.needsTimeIn ? (
+                      <TimeField label="Time in" value={requestedTimeIn} onPress={() => openTime("in")} />
+                    ) : null}
+                    {selectedType?.needsTimeOut ? (
+                      <TimeField label="Time out" value={requestedTimeOut} onPress={() => openTime("out")} />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {selectedType?.needsStatus ? (
+                  <>
+                    <Text style={styles.label}>
+                      Requested status <Text style={styles.required}>*</Text>
+                    </Text>
+                    <View style={[styles.dropdownWrap, { zIndex: statusOpen ? 3000 : 900 }]}>
+                      <DropDownPicker
+                        open={statusOpen}
+                        value={requestedStatus}
+                        items={statusItems}
+                        setOpen={(open) => {
+                          setStatusOpen(open);
+                          if (open) {
+                            setTypeOpen(false);
+                            setReasonOpen(false);
+                          }
+                        }}
+                        setValue={setRequestedStatus}
+                        placeholder="Select status"
+                        listMode="SCROLLVIEW"
+                        style={styles.dropdown}
+                        dropDownContainerStyle={styles.dropdownContainer}
+                        placeholderStyle={styles.placeholder}
+                        textStyle={styles.dropdownText}
+                      />
+                    </View>
+                  </>
+                ) : null}
+
+                <Text style={styles.label}>
+                  Reason <Text style={styles.required}>*</Text>
+                </Text>
+                <View style={[styles.dropdownWrap, { zIndex: reasonOpen ? 3000 : 800 }]}>
+                  <DropDownPicker
+                    open={reasonOpen}
+                    value={attReasonId}
+                    items={reasonItems}
+                    setOpen={(open) => {
+                      setReasonOpen(open);
+                      if (open) {
+                        setTypeOpen(false);
+                        setStatusOpen(false);
+                      }
+                    }}
+                    setValue={setAttReasonId}
+                    placeholder="Select reason"
+                    listMode="SCROLLVIEW"
+                    style={styles.dropdown}
+                    dropDownContainerStyle={styles.dropdownContainer}
+                    placeholderStyle={styles.placeholder}
+                    textStyle={styles.dropdownText}
+                  />
+                </View>
+
+                <Text style={styles.label}>
+                  Comments <Text style={styles.optional}>(optional)</Text>
+                </Text>
+                <TextInput
+                  style={styles.comment}
+                  value={comments}
+                  onChangeText={setComments}
+                  multiline
+                  maxLength={500}
+                  placeholder="Explain what happened..."
+                  placeholderTextColor="#9FB0C1"
                 />
               </View>
-
-              <Text style={styles.label}>Comments</Text>
-              <TextInput
-                style={styles.comment}
-                value={comments}
-                onChangeText={setComments}
-                multiline
-                maxLength={500}
-                placeholder="Optional"
-                placeholderTextColor="#9CA3AF"
-              />
 
               <TouchableOpacity
                 style={[styles.submit, submitting && styles.disabled]}
@@ -365,7 +390,10 @@ const ApplyTimeChangeScreen = ({ navigation }) => {
                 {submitting ? (
                   <ActivityIndicator color={theme.white} />
                 ) : (
-                  <Text style={styles.submitText}>SUBMIT REQUEST</Text>
+                  <>
+                    <Ionicons name="checkmark" size={18} color={theme.white} />
+                    <Text style={styles.submitText}>Submit request</Text>
+                  </>
                 )}
               </TouchableOpacity>
             </>
@@ -428,66 +456,88 @@ const ApplyTimeChangeScreen = ({ navigation }) => {
   );
 };
 
+function Stat({ label, value, warn }) {
+  return (
+    <View style={[styles.stat, warn && styles.statWarn]}>
+      <Text style={[styles.statValue, warn && styles.statValueWarn]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function TimeField({ label, value, onPress }) {
+  return (
+    <View style={styles.timeField}>
+      <Text style={styles.label}>
+        {label} <Text style={styles.required}>*</Text>
+      </Text>
+      <TouchableOpacity style={styles.control} onPress={onPress} accessibilityLabel={label}>
+        <Text style={[styles.controlText, !value && styles.placeholder]}>{value || "HH:mm"}</Text>
+        <Ionicons name="time-outline" size={16} color={theme.primary} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default ApplyTimeChangeScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
+  screen: { flex: 1, backgroundColor: theme.white },
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+  content: { flexGrow: 1, backgroundColor: theme.background, padding: 18, paddingBottom: 32 },
+  title: { fontSize: 22, fontWeight: "800", color: theme.navy, letterSpacing: -0.8 },
+  subtitle: { fontSize: 12, color: theme.muted, marginTop: 6, marginBottom: 16 },
+  loader: { marginTop: 14 },
+  card: {
+    backgroundColor: theme.white,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: "#E1EAF3",
+    padding: 17,
+    marginBottom: 14,
+    ...cardShadow,
+  },
+  formCard: { zIndex: 10 },
+  cardTitle: { fontSize: 14, fontWeight: "800", color: theme.navy, marginBottom: 12 },
+  divider: { height: 1, backgroundColor: "#E8EEF4", marginVertical: 14 },
+  infoHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 },
+  infoTitle: { flex: 1, fontWeight: "800", color: theme.navy, fontSize: 14 },
+  statLine: { flexDirection: "row", gap: 8 },
+  stat: { flex: 1, borderRadius: 11, paddingVertical: 11, paddingHorizontal: 6, backgroundColor: theme.soft, alignItems: "center" },
+  statWarn: { backgroundColor: tones.red.background },
+  statValue: { fontSize: 15, fontWeight: "800", color: theme.primary },
+  statValueWarn: { color: theme.danger },
+  statLabel: { fontSize: 10, color: theme.muted, marginTop: 2 },
+  pending: { color: tones.amber.color, fontWeight: "700", marginTop: 10, fontSize: 12 },
+  label: { fontSize: 12, fontWeight: "700", color: "#324B63", marginBottom: 8, marginTop: 4 },
+  required: { color: theme.red },
+  optional: { color: theme.muted, fontWeight: "500" },
+  control: {
+    minHeight: 47,
+    borderWidth: 1,
+    borderColor: "#DBE5EE",
+    borderRadius: 12,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  headerTitle: { color: theme.white, fontSize: 16, fontWeight: "800", letterSpacing: 1 },
-  headerSpacer: { width: 26 },
-  content: { flexGrow: 1, backgroundColor: theme.background, padding: 16, gap: 10, paddingBottom: 32 },
-  dateCard: {
     backgroundColor: theme.white,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.border,
   },
-  dateRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6 },
-  dateValue: { fontSize: 16, fontWeight: "800", color: theme.navy },
-  infoCard: {
-    backgroundColor: theme.white,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.border,
-    gap: 4,
-  },
-  infoTitle: { fontWeight: "800", color: theme.navy, fontSize: 15 },
-  infoLine: { color: theme.muted, fontSize: 13 },
-  pending: { color: theme.orange, fontWeight: "700", marginTop: 4 },
-  label: { fontSize: 13, fontWeight: "700", color: theme.text, marginTop: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.border,
-    borderRadius: 10,
-    backgroundColor: theme.white,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    color: theme.text,
-  },
-  dropdownWrap: { zIndex: 1000 },
-  dropdown: { borderColor: theme.border, borderRadius: 10, minHeight: 48, backgroundColor: theme.white },
-  dropdownContainer: { borderColor: theme.border },
-  fieldButton: {
-    backgroundColor: theme.white,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: theme.border,
-    padding: 12,
-  },
-  fieldValue: { marginTop: 4, fontSize: 16, fontWeight: "700", color: theme.navy },
+  controlText: { fontSize: 13, fontWeight: "700", color: theme.text },
+  input: { color: theme.text, fontSize: 13, marginBottom: 10 },
+  dropdownWrap: { zIndex: 1000, marginBottom: 10 },
+  dropdown: { borderColor: "#DBE5EE", borderRadius: 12, minHeight: 47, backgroundColor: theme.white },
+  dropdownContainer: { borderColor: "#DBE5EE", borderRadius: 12 },
+  dropdownText: { fontSize: 13, color: theme.text },
+  placeholder: { color: "#9FB0C1" },
+  timeGrid: { flexDirection: "row", gap: 10, marginBottom: 10 },
+  timeField: { flex: 1 },
   comment: {
     minHeight: 90,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: "#DBE5EE",
     borderRadius: 12,
     backgroundColor: theme.white,
     padding: 12,
@@ -495,19 +545,21 @@ const styles = StyleSheet.create({
     color: theme.text,
   },
   submit: {
-    marginTop: 12,
-    backgroundColor: theme.navy,
-    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: theme.primary,
+    borderRadius: 14,
     paddingVertical: 15,
     alignItems: "center",
+    justifyContent: "center",
   },
   disabled: { opacity: 0.65 },
-  submitText: { color: theme.white, fontWeight: "800", letterSpacing: 1 },
-  errorText: { color: theme.danger },
+  submitText: { color: theme.white, fontWeight: "800", fontSize: 15 },
+  errorText: { color: theme.danger, marginTop: 10 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(8,20,45,0.45)" },
   sheet: { backgroundColor: theme.white, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16 },
   sheetActions: { flexDirection: "row", justifyContent: "space-between", paddingTop: 8 },
   cancelText: { color: theme.muted, fontSize: 16 },
-  doneText: { color: theme.navy, fontSize: 16, fontWeight: "700" },
+  doneText: { color: theme.primary, fontSize: 16, fontWeight: "700" },
   doneOnly: { alignSelf: "flex-end", padding: 12 },
 });

@@ -42,7 +42,8 @@ import {
   formatSlashDate,
 } from "../../utils/leaveDays";
 import { businessDateKey, dateKeyFromPicker, parseApiDateTime, pickerDateFromKey } from "../../utils/dateTime";
-import { theme } from "../../constants/theme";
+import ScreenHeader from "../../components/ScreenHeader";
+import { cardShadow, theme, tones } from "../../constants/theme";
 
 const ApplyLeaveScreen = ({ navigation }) => {
   const { employeeId, userId, companyId, accessToken } = useGlobalState();
@@ -60,7 +61,6 @@ const ApplyLeaveScreen = ({ navigation }) => {
   const [submitting, setSubmitting] = useState(false);
   const [reasonOpen, setReasonOpen] = useState(false);
   const [coveringOpen, setCoveringOpen] = useState(false);
-  const [dayTypeModalOpen, setDayTypeModalOpen] = useState(false);
   const [iosDateField, setIosDateField] = useState(null);
   const [iosDateValue, setIosDateValue] = useState(new Date());
 
@@ -221,18 +221,13 @@ const ApplyLeaveScreen = ({ navigation }) => {
     setIosDateField(field);
   };
 
-  const openDayType = () => {
-    if (!halfDayAllowed) {
+  const selectDayType = (nextType) => {
+    if (nextType !== DAY_TYPES.FULL && !halfDayAllowed) {
       Alert.alert("Full day only", "Half day is not allowed for this leave type.");
       return;
     }
-    setDayTypeModalOpen(true);
-  };
-
-  const selectDayType = (nextType) => {
     setDayType(nextType);
     if (nextType !== DAY_TYPES.FULL) setToKey(fromKey);
-    setDayTypeModalOpen(false);
   };
 
   const handleSubmit = async () => {
@@ -290,22 +285,21 @@ const ApplyLeaveScreen = ({ navigation }) => {
     }
   };
 
+  const totalDaysLabel = `${plan.totalDays.toFixed(1).replace(/\.0$/, "")} ${plan.totalDays === 1 ? "day" : "days"}`;
+
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>APPLY LEAVE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Apply leave" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.typeBanner}>
-            <Text style={styles.typeLabel}>LEAVE TYPE</Text>
+          <Text style={styles.title}>Apply for leave</Text>
+          <Text style={styles.subtitle}>Submit your request in a few easy steps.</Text>
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Choose leave type</Text>
             {typesQuery.isLoading ? (
-              <ActivityIndicator color={theme.navy} />
+              <ActivityIndicator color={theme.primary} />
             ) : typesQuery.isError ? (
               <Text style={styles.errorText}>Leave types could not be loaded.</Text>
             ) : (
@@ -315,10 +309,12 @@ const ApplyLeaveScreen = ({ navigation }) => {
                   return (
                     <TouchableOpacity
                       key={type.leavE_TYPE_ID}
-                      style={[styles.typePill, selected && styles.typePillSelected]}
+                      style={[styles.typeChoice, selected && styles.typeChoiceSelected]}
                       onPress={() => setLeaveTypeId(type.leavE_TYPE_ID)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
                     >
-                      <Text style={[styles.typePillText, selected && styles.typePillTextSelected]}>
+                      <Text style={[styles.typeChoiceText, selected && styles.typeChoiceTextSelected]}>
                         {type.leavE_TYPE_NAME || type.leavE_TYPE_CODE}
                       </Text>
                     </TouchableOpacity>
@@ -326,88 +322,117 @@ const ApplyLeaveScreen = ({ navigation }) => {
                 })}
               </View>
             )}
-          </View>
-
-          <View style={styles.statsCard}>
-            <Stat label="Leave Balance" value={statsLoading ? "…" : ratioText(balanceDays)} />
-            <View style={styles.statDivider} />
-            <Stat
-              label="Last Leave Taken"
-              value={statsLoading || historyQuery.isLoading ? "…" : formatSlashDate(lastLeaveTaken)}
-            />
-            <View style={styles.statDivider} />
-            <Stat label="Leave Pending" value={statsLoading ? "…" : ratioText(pendingDays)} />
-          </View>
-
-          <Text style={styles.fieldLabel}>Reason</Text>
-          <View style={[styles.dropdownWrap, { zIndex: reasonOpen ? 3000 : 1000 }]}>
-            <DropDownPicker
-              open={reasonOpen}
-              value={reasonId}
-              items={reasonItems}
-              setOpen={(open) => {
-                setReasonOpen(open);
-                if (open) setCoveringOpen(false);
-              }}
-              setValue={setReasonId}
-              placeholder="Select"
-              listMode="SCROLLVIEW"
-              style={styles.dropdown}
-              dropDownContainerStyle={styles.dropdownContainer}
-              placeholderStyle={styles.placeholder}
-              disabled={!leaveTypeId || reasonsQuery.isLoading}
-            />
-          </View>
-
-          <View style={styles.datesCard}>
-            <View style={styles.datesLeft}>
-              <DateRow label="From" dateText={formatLeaveDateShort(fromKey)} onPressDate={() => openDate("from")} />
-              <DateRow label="To" dateText={formatLeaveDateShort(toKey)} onPressDate={() => openDate("to")} />
-              <TouchableOpacity style={styles.dayTypeRow} onPress={openDayType}>
-                <Text style={styles.dateLabel}>Day Type</Text>
-                <View style={styles.dateValueRow}>
-                  <Text style={styles.halfValue}>{DAY_TYPE_LABELS[dayType]}</Text>
-                  <Ionicons name="pencil" size={14} color={theme.orange} />
-                </View>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.daysBox}>
-              <Text style={styles.daysLabel}>No Of Days</Text>
-              <Text style={styles.daysValue}>{plan.totalDays.toFixed(1)}</Text>
+            <View style={styles.divider} />
+            <View style={styles.balanceLine}>
+              <Stat label="Balance" value={statsLoading ? "…" : ratioText(balanceDays)} />
+              <Stat
+                label="Last taken"
+                value={statsLoading || historyQuery.isLoading ? "…" : formatSlashDate(lastLeaveTaken)}
+              />
+              <Stat label="Pending" value={statsLoading ? "…" : ratioText(pendingDays)} />
             </View>
           </View>
 
-          <Text style={styles.fieldLabel}>Comment</Text>
-          <TextInput
-            style={styles.comment}
-            value={comment}
-            onChangeText={setComment}
-            multiline
-            maxLength={500}
-            placeholder="Optional"
-            placeholderTextColor="#9CA3AF"
-          />
+          <View style={[styles.card, styles.detailsCard]}>
+            <Text style={styles.cardTitle}>Leave details</Text>
 
-          <Text style={styles.fieldLabel}>Covering Person (optional)</Text>
-          <View style={[styles.dropdownWrap, { zIndex: coveringOpen ? 3000 : 900 }]}>
-            <DropDownPicker
-              open={coveringOpen}
-              value={coveringEmployeeId}
-              items={coveringItems}
-              setOpen={(open) => {
-                setCoveringOpen(open);
-                if (open) setReasonOpen(false);
-              }}
-              setValue={setCoveringEmployeeId}
-              placeholder="Select (optional)"
-              listMode="MODAL"
-              searchable
-              searchPlaceholder="Search employee"
-              style={styles.dropdown}
-              dropDownContainerStyle={styles.dropdownContainer}
-              placeholderStyle={styles.placeholder}
-              disabled={employeesQuery.isLoading}
+            <Text style={styles.fieldLabel}>
+              Reason <Text style={styles.required}>*</Text>
+            </Text>
+            <View style={[styles.dropdownWrap, { zIndex: reasonOpen ? 3000 : 1000 }]}>
+              <DropDownPicker
+                open={reasonOpen}
+                value={reasonId}
+                items={reasonItems}
+                setOpen={(open) => {
+                  setReasonOpen(open);
+                  if (open) setCoveringOpen(false);
+                }}
+                setValue={setReasonId}
+                placeholder="Select reason"
+                listMode="SCROLLVIEW"
+                style={styles.dropdown}
+                dropDownContainerStyle={styles.dropdownContainer}
+                placeholderStyle={styles.placeholder}
+                textStyle={styles.dropdownText}
+                disabled={!leaveTypeId || reasonsQuery.isLoading}
+              />
+            </View>
+
+            <View style={styles.dateGrid}>
+              <DateField label="From date" dateText={formatLeaveDateShort(fromKey)} onPress={() => openDate("from")} />
+              <DateField label="To date" dateText={formatLeaveDateShort(toKey)} onPress={() => openDate("to")} />
+            </View>
+
+            <Text style={styles.fieldLabel}>Day type</Text>
+            <View style={styles.switcher}>
+              {Object.keys(DAY_TYPES).map((key) => {
+                const active = dayType === key;
+                const blocked = key !== DAY_TYPES.FULL && !halfDayAllowed;
+                return (
+                  <TouchableOpacity
+                    key={key}
+                    style={[styles.switchOption, active && styles.switchOptionActive]}
+                    onPress={() => selectDayType(key)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active, disabled: blocked }}
+                  >
+                    <Text
+                      style={[
+                        styles.switchText,
+                        active && styles.switchTextActive,
+                        blocked && styles.switchTextBlocked,
+                      ]}
+                    >
+                      {DAY_TYPE_LABELS[key]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.leaveCount}>
+              <Text style={styles.leaveCountLabel}>Total leave requested</Text>
+              <Text style={styles.leaveCountValue}>{totalDaysLabel}</Text>
+            </View>
+
+            <Text style={styles.fieldLabel}>
+              Comments <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <TextInput
+              style={styles.comment}
+              value={comment}
+              onChangeText={setComment}
+              multiline
+              maxLength={500}
+              placeholder="Add a short explanation..."
+              placeholderTextColor="#9FB0C1"
             />
+
+            <Text style={styles.fieldLabel}>
+              Covering person <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <View style={[styles.dropdownWrap, { zIndex: coveringOpen ? 3000 : 900 }]}>
+              <DropDownPicker
+                open={coveringOpen}
+                value={coveringEmployeeId}
+                items={coveringItems}
+                setOpen={(open) => {
+                  setCoveringOpen(open);
+                  if (open) setReasonOpen(false);
+                }}
+                setValue={setCoveringEmployeeId}
+                placeholder="Select colleague"
+                listMode="MODAL"
+                searchable
+                searchPlaceholder="Search employee"
+                style={styles.dropdown}
+                dropDownContainerStyle={styles.dropdownContainer}
+                placeholderStyle={styles.placeholder}
+                textStyle={styles.dropdownText}
+                disabled={employeesQuery.isLoading}
+              />
+            </View>
           </View>
 
           <TouchableOpacity
@@ -418,33 +443,14 @@ const ApplyLeaveScreen = ({ navigation }) => {
             {submitting ? (
               <ActivityIndicator color={theme.white} />
             ) : (
-              <Text style={styles.submitText}>APPLY LEAVE</Text>
+              <>
+                <Ionicons name="checkmark" size={18} color={theme.white} />
+                <Text style={styles.submitText}>Submit leave request</Text>
+              </>
             )}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
-
-      <Modal
-        visible={dayTypeModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDayTypeModalOpen(false)}
-      >
-        <TouchableOpacity
-          style={styles.modalBackdrop}
-          activeOpacity={1}
-          onPress={() => setDayTypeModalOpen(false)}
-        >
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Day Type</Text>
-            {Object.keys(DAY_TYPES).map((key) => (
-              <TouchableOpacity key={key} style={styles.modalOption} onPress={() => selectDayType(key)}>
-                <Text style={styles.modalOptionText}>{DAY_TYPE_LABELS[key]}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </TouchableOpacity>
-      </Modal>
 
       {Platform.OS === "ios" && iosDateField ? (
         <Modal visible transparent animationType="slide" onRequestClose={() => setIosDateField(null)}>
@@ -480,19 +486,21 @@ const ApplyLeaveScreen = ({ navigation }) => {
 function Stat({ label, value }) {
   return (
     <View style={styles.stat}>
+      <Text style={styles.statValue} numberOfLines={1}>
+        {value}
+      </Text>
       <Text style={styles.statLabel}>{label}</Text>
-      <Text style={styles.statValue}>{value}</Text>
     </View>
   );
 }
 
-function DateRow({ label, dateText, onPressDate }) {
+function DateField({ label, dateText, onPress }) {
   return (
-    <View style={styles.dateRow}>
-      <Text style={styles.dateLabel}>{label}</Text>
-      <TouchableOpacity style={styles.dateValueRow} onPress={onPressDate}>
-        <Text style={styles.dateValue}>{dateText}</Text>
-        <Ionicons name="pencil" size={14} color={theme.navy} />
+    <View style={styles.dateField}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TouchableOpacity style={styles.control} onPress={onPress} accessibilityLabel={`${label}, ${dateText}`}>
+        <Text style={styles.controlText}>{dateText}</Text>
+        <Ionicons name="calendar-outline" size={16} color={theme.primary} />
       </TouchableOpacity>
     </View>
   );
@@ -501,137 +509,106 @@ function DateRow({ label, dateText, onPressDate }) {
 export default ApplyLeaveScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
+  screen: { flex: 1, backgroundColor: theme.white },
   flex: { flex: 1 },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+  content: { flexGrow: 1, backgroundColor: theme.background, padding: 18, paddingBottom: 32 },
+  title: { fontSize: 22, fontWeight: "800", color: theme.navy, letterSpacing: -0.8 },
+  subtitle: { fontSize: 12, color: theme.muted, marginTop: 6, marginBottom: 16 },
+  card: {
+    backgroundColor: theme.white,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: "#E1EAF3",
+    padding: 17,
+    marginBottom: 14,
+    ...cardShadow,
+  },
+  detailsCard: { zIndex: 10 },
+  cardTitle: { fontSize: 14, fontWeight: "800", color: theme.navy, marginBottom: 12 },
+  typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  typeChoice: {
+    flexGrow: 1,
+    minWidth: "22%",
+    borderWidth: 1,
+    borderColor: "#DFE8F0",
+    borderRadius: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    backgroundColor: theme.white,
+  },
+  typeChoiceSelected: { backgroundColor: theme.primary, borderColor: theme.primary },
+  typeChoiceText: { fontSize: 12, fontWeight: "800", color: "#536F88" },
+  typeChoiceTextSelected: { color: theme.white },
+  divider: { height: 1, backgroundColor: "#E8EEF4", marginVertical: 14 },
+  balanceLine: { flexDirection: "row", gap: 8 },
+  stat: { flex: 1, borderRadius: 11, paddingVertical: 11, paddingHorizontal: 6, backgroundColor: theme.soft, alignItems: "center" },
+  statValue: { fontSize: 17, fontWeight: "800", color: theme.primary },
+  statLabel: { fontSize: 10, color: theme.muted, marginTop: 2 },
+  fieldLabel: { fontSize: 12, fontWeight: "700", color: "#324B63", marginBottom: 8, marginTop: 4 },
+  required: { color: theme.red },
+  optional: { color: theme.muted, fontWeight: "500" },
+  dropdownWrap: { zIndex: 1000, marginBottom: 10 },
+  dropdown: { borderColor: "#DBE5EE", borderRadius: 12, minHeight: 47, backgroundColor: theme.white },
+  dropdownContainer: { borderColor: "#DBE5EE", borderRadius: 12 },
+  dropdownText: { fontSize: 13, color: theme.text },
+  placeholder: { color: "#9FB0C1" },
+  dateGrid: { flexDirection: "row", gap: 10, marginBottom: 6 },
+  dateField: { flex: 1 },
+  control: {
+    minHeight: 47,
+    borderWidth: 1,
+    borderColor: "#DBE5EE",
+    borderRadius: 12,
+    paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  headerTitle: {
-    color: theme.white,
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: 1.5,
-  },
-  headerSpacer: { width: 26 },
-  content: {
-    flexGrow: 1,
-    backgroundColor: theme.background,
-    padding: 16,
-    paddingBottom: 32,
-    gap: 10,
-  },
-  typeBanner: {
-    backgroundColor: theme.soft,
-    borderRadius: 16,
-    padding: 14,
-    gap: 10,
-  },
-  typeLabel: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: theme.navy,
-    letterSpacing: 1,
-  },
-  typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  typePill: {
     backgroundColor: theme.white,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: theme.orange,
   },
-  typePillSelected: { backgroundColor: theme.orange },
-  typePillText: { color: theme.orange, fontWeight: "700" },
-  typePillTextSelected: { color: theme.white },
-  statsCard: {
-    backgroundColor: theme.white,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+  controlText: { fontSize: 13, fontWeight: "700", color: theme.text },
+  switcher: { flexDirection: "row", borderRadius: 12, backgroundColor: theme.soft, padding: 4, gap: 4, marginBottom: 12 },
+  switchOption: { flex: 1, borderRadius: 9, paddingVertical: 10, alignItems: "center" },
+  switchOptionActive: { backgroundColor: theme.white, ...cardShadow },
+  switchText: { fontSize: 12, fontWeight: "700", color: theme.muted },
+  switchTextActive: { color: theme.primary },
+  switchTextBlocked: { color: "#B7C4D1" },
+  leaveCount: {
     flexDirection: "row",
-    borderWidth: 1,
-    borderColor: "#E8D48A",
-  },
-  stat: { flex: 1, alignItems: "center", gap: 4 },
-  statDivider: { width: 1, backgroundColor: "#E8D48A" },
-  statLabel: { fontSize: 11, color: theme.muted, textAlign: "center" },
-  statValue: { fontSize: 15, fontWeight: "800", color: theme.navy, textAlign: "center" },
-  fieldLabel: { fontSize: 13, fontWeight: "700", color: theme.text, marginTop: 4 },
-  dropdownWrap: { zIndex: 1000 },
-  dropdown: {
-    borderColor: theme.border,
-    borderRadius: 10,
-    minHeight: 48,
-    backgroundColor: theme.white,
-  },
-  dropdownContainer: { borderColor: theme.border },
-  placeholder: { color: "#9CA3AF" },
-  datesCard: {
-    backgroundColor: theme.white,
-    borderRadius: 14,
-    padding: 14,
-    flexDirection: "row",
-    borderWidth: 1,
-    borderColor: theme.border,
-    gap: 10,
-  },
-  datesLeft: { flex: 1, gap: 12 },
-  dateRow: { gap: 4 },
-  dateLabel: { fontSize: 12, color: theme.muted, fontWeight: "600" },
-  dateValueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  dateValue: { fontSize: 16, fontWeight: "700", color: theme.navy },
-  dayTypeRow: { gap: 4, marginTop: 4 },
-  halfValue: { fontSize: 14, fontWeight: "700", color: theme.orange },
-  daysBox: {
-    width: 88,
     alignItems: "center",
-    justifyContent: "center",
-    borderLeftWidth: 1,
-    borderLeftColor: theme.border,
-    paddingLeft: 8,
+    justifyContent: "space-between",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: tones.blue.background,
+    marginBottom: 10,
   },
-  daysLabel: { fontSize: 11, color: theme.muted, textAlign: "center" },
-  daysValue: { fontSize: 28, fontWeight: "800", color: theme.navy, marginTop: 4 },
+  leaveCountLabel: { fontSize: 12, color: theme.text, fontWeight: "600" },
+  leaveCountValue: { fontSize: 15, color: theme.primary, fontWeight: "800" },
   comment: {
     minHeight: 90,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: "#DBE5EE",
     borderRadius: 12,
     backgroundColor: theme.white,
     padding: 12,
     textAlignVertical: "top",
     color: theme.text,
+    marginBottom: 10,
   },
   submit: {
-    marginTop: 12,
-    backgroundColor: theme.navy,
-    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: theme.primary,
+    borderRadius: 14,
     paddingVertical: 15,
     alignItems: "center",
+    justifyContent: "center",
   },
   submitDisabled: { opacity: 0.65 },
-  submitText: { color: theme.white, fontWeight: "800", fontSize: 16, letterSpacing: 1 },
+  submitText: { color: theme.white, fontWeight: "800", fontSize: 15 },
   errorText: { color: theme.danger },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(8,20,45,0.45)",
-    justifyContent: "center",
-    padding: 24,
-  },
-  modalCard: {
-    backgroundColor: theme.white,
-    borderRadius: 14,
-    padding: 16,
-    gap: 8,
-  },
-  modalTitle: { fontSize: 16, fontWeight: "800", color: theme.navy, marginBottom: 4 },
-  modalOption: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border },
-  modalOptionText: { fontSize: 15, color: theme.text, fontWeight: "600" },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(8,20,45,0.45)", justifyContent: "center", padding: 24 },
   sheet: {
     marginTop: "auto",
     backgroundColor: theme.white,
@@ -641,5 +618,5 @@ const styles = StyleSheet.create({
   },
   sheetActions: { flexDirection: "row", justifyContent: "space-between", paddingTop: 8 },
   cancelText: { color: theme.muted, fontSize: 16 },
-  doneText: { color: theme.navy, fontSize: 16, fontWeight: "700" },
+  doneText: { color: theme.primary, fontSize: 16, fontWeight: "700" },
 });

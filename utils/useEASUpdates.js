@@ -28,7 +28,7 @@ export default function useEASUpdates() {
         // Apply immediately so users get the fix on this launch cycle.
         await Updates.reloadAsync();
       } catch (error) {
-        console.log("EAS Update check error:", error?.message ?? error);
+        if (__DEV__) console.warn("EAS Update check error:", error?.message ?? error);
       }
     };
 

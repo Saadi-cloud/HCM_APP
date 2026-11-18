@@ -5,14 +5,18 @@
   "build": {
     "base": {
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL_DEV": "https://testapi.dwp.com.pk"
+        "EXPO_PUBLIC_API_BASE_URL_DEV": "https://testapi.dwp.com.pk",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://ffcc6368790e7bbc7b33d004b04a0d4b@o4512451577184256.ingest.de.sentry.io/4512451593699408"
       }
     },
     "development": {
       "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "development"
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "development"
+      }
     },
     "preview": {
       "extends": "base",
@@ -20,12 +24,18 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "preview"
       }
     },
     "production": {
       "extends": "base",
       "environment": "production",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SENTRY_ENVIRONMENT": "production"
+      }
     }
   },
   "submit": {

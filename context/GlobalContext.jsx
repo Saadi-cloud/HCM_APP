@@ -11,6 +11,7 @@ import {
   saveBiometricPreference,
 } from "../utils/biometrics";
 import { fetchMobileUserProfile } from "../services/mobileProfileService";
+import { identifyUser } from "../utils/sentry";
 
 const RELOCK_AFTER_MS = 60 * 1000;
 const MAX_TIMER_MS = 2147483647;
@@ -69,28 +70,6 @@ async function readSecureValue(key) {
 }
 
 export const GlobalProvider = ({ children }) => {
-  const [dropdownVisible, setDropdownVisible] = useState(false);
-  const [dealerCode, setDealerCode] = useState(null);
-  const [selectedProductType, setSelectedProductType] = useState(null);
-  const [selectedCompany, setSelectedCompany] = useState("0");
-  const [selectedBranch, setSelectedBranch] = useState();
-  const [selectedYear, setSelectedYear] = useState(0);
-  const [orderDetails, setOrderDetails] = useState([
-    {
-      id: "1",
-      productType: 0,
-      detailTitle: 0,
-      qtyOrdered: "",
-      productTypeError: "",
-      detailTitleError: "",
-      qtyOrderedError: "",
-      productOpen: false,
-      detailOpen: false,
-      mainCodePk: null,
-      controlCodePk: null,
-    },
-  ]);
-
   const [authData, setAuthData] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
   const [sessionReady, setSessionReady] = useState(false);
@@ -257,6 +236,10 @@ export const GlobalProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    identifyUser(isAuthenticated ? userId : null);
+  }, [isAuthenticated, userId]);
+
+  useEffect(() => {
     setUnauthorizedHandler(() => {
       logout();
     });
@@ -293,28 +276,8 @@ export const GlobalProvider = ({ children }) => {
     return () => subscription.remove();
   }, [biometricEnabled]);
 
-  const handleOutsidePress = () => {
-    if (dropdownVisible) {
-      setDropdownVisible(false);
-    }
-  };
-
   const value = useMemo(
     () => ({
-      selectedProductType,
-      setSelectedProductType,
-      selectedCompany,
-      setSelectedCompany,
-      selectedBranch,
-      setSelectedBranch,
-      selectedYear,
-      setSelectedYear,
-      dropdownVisible,
-      setDropdownVisible,
-      dealerCode,
-      setDealerCode,
-      orderDetails,
-      setOrderDetails,
       authData,
       accessToken,
       login,
@@ -339,16 +302,8 @@ export const GlobalProvider = ({ children }) => {
       branchId,
       groupId,
       objectIds,
-      handleOutsidePress,
     }),
     [
-      selectedProductType,
-      selectedCompany,
-      selectedBranch,
-      selectedYear,
-      dropdownVisible,
-      dealerCode,
-      orderDetails,
       authData,
       accessToken,
       isAuthenticated,

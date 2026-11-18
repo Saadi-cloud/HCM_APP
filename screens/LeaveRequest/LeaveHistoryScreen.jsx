@@ -15,6 +15,7 @@ import LeaveHistoryCard from "../../components/LeaveHistoryCard";
 import { useGlobalState } from "../../context/GlobalContext";
 import { fetchEmployeeLeaveHistory, getLeaveErrorMessage } from "../../services/leaveService";
 import { businessDateKey } from "../../utils/dateTime";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 const STATUS_FILTERS = [
@@ -44,13 +45,7 @@ const LeaveHistoryScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>MY LEAVE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="My leave" onBack={() => navigation.goBack()} />
 
       <View style={styles.filters}>
         <Text style={styles.filterLabel}>Year</Text>
@@ -120,16 +115,7 @@ const LeaveHistoryScreen = ({ navigation }) => {
 export default LeaveHistoryScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: { color: theme.white, fontSize: 18, fontWeight: "800", letterSpacing: 1.5 },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   filters: {
     backgroundColor: theme.background,
     paddingHorizontal: 16,
@@ -147,7 +133,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipSelected: { backgroundColor: theme.navy, borderColor: theme.navy },
+  chipSelected: { backgroundColor: theme.primary, borderColor: theme.primary },
   chipText: { color: theme.text, fontWeight: "600", fontSize: 13 },
   chipTextSelected: { color: theme.white },
   list: { flexGrow: 1, backgroundColor: theme.background, padding: 16, gap: 12 },

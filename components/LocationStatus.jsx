@@ -13,8 +13,8 @@ import { theme } from "../constants/theme";
 import { accuracyLevel, READING_ISSUE_MESSAGES } from "../utils/locationQuality";
 
 const LEVEL_COLORS = {
-  good: "#15803D",
-  fair: "#B45309",
+  good: theme.green,
+  fair: theme.orange,
   poor: theme.danger,
   unknown: theme.muted,
 };
@@ -59,7 +59,7 @@ const LocationStatus = ({
   if (loading && !position) {
     return (
       <View style={styles.card}>
-        <ActivityIndicator color={theme.navy} />
+        <ActivityIndicator color={theme.primary} />
         <Text style={styles.muted}>Getting your GPS location…</Text>
       </View>
     );
@@ -87,7 +87,7 @@ const LocationStatus = ({
       geofence.matches?.length > 1
         ? `Inside ${geofence.matches.length} allowed sites · using ${matchName}`
         : `Inside ${matchName}`;
-    statusColor = "#15803D";
+    statusColor = theme.green;
     icon = "checkmark-circle-outline";
   } else if (geofence?.status === "outside") {
     statusText = "You are outside your authorized attendance area.";
@@ -196,9 +196,9 @@ const LocationStatus = ({
                     </Text>
                   </View>
                   {inside ? (
-                    <Ionicons name="locate" size={18} color="#15803D" />
+                    <Ionicons name="locate" size={18} color={theme.green} />
                   ) : active ? (
-                    <Ionicons name="checkmark" size={18} color={theme.navy} />
+                    <Ionicons name="checkmark" size={18} color={theme.primary} />
                   ) : null}
                 </TouchableOpacity>
               );
@@ -214,12 +214,7 @@ export default LocationStatus;
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: theme.white,
-    borderRadius: 16,
-    padding: 14,
     gap: 10,
-    borderWidth: 1,
-    borderColor: theme.border,
   },
   row: {
     flexDirection: "row",
@@ -334,8 +329,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   optionActive: {
-    borderColor: theme.navy,
-    backgroundColor: "#E8EEF8",
+    borderColor: theme.primary,
+    backgroundColor: theme.soft,
   },
   optionTextWrap: {
     flex: 1,

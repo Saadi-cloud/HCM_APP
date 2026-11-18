@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useGlobalState } from "../../context/GlobalContext";
 import { profileHasScreen } from "../../services/mobileProfileService";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 const CARDS = [
@@ -40,13 +41,7 @@ const TimeChangeHomeScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.navy} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>TIME CHANGE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Time change" onBack={() => navigation.goBack()} />
 
       {mobileProfile?.role ? (
         <Text style={styles.roleLine}>
@@ -76,19 +71,7 @@ const TimeChangeHomeScreen = ({ navigation }) => {
 export default TimeChangeHomeScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.background },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: theme.white,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.border,
-  },
-  headerTitle: { color: theme.text, fontSize: 16, fontWeight: "800", letterSpacing: 1 },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   roleLine: { paddingHorizontal: 16, paddingTop: 12, color: theme.muted, fontSize: 13, fontWeight: "600" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 14, padding: 16 },
   card: {

@@ -21,6 +21,7 @@ import {
   getProfileChangeErrorMessage,
   withdrawProfileChange,
 } from "../../services/profileChangeService";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 const STATUS_FILTERS = [
@@ -55,7 +56,7 @@ const ProfileChangeHistoryScreen = ({ navigation, route }) => {
 
   const page = query.data;
   const items = page?.items ?? [];
-  const title = mode === "ALL" ? "ALL PROFILE REQUESTS" : "MY PROFILE REQUESTS";
+  const title = mode === "ALL" ? "All profile requests" : "My profile requests";
 
   const submitWithdraw = async () => {
     if (!withdrawItem || busyId) return;
@@ -76,15 +77,7 @@ const ProfileChangeHistoryScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
 
       <View style={styles.filters}>
         <Text style={styles.count}>
@@ -182,24 +175,7 @@ const ProfileChangeHistoryScreen = ({ navigation, route }) => {
 export default ProfileChangeHistoryScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    flex: 1,
-    color: theme.white,
-    fontSize: 14,
-    fontWeight: "800",
-    letterSpacing: 0.5,
-    textAlign: "center",
-    marginHorizontal: 8,
-  },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   filters: {
     backgroundColor: theme.background,
     paddingHorizontal: 16,
@@ -217,7 +193,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  chipSelected: { backgroundColor: theme.navy, borderColor: theme.navy },
+  chipSelected: { backgroundColor: theme.primary, borderColor: theme.primary },
   chipText: { color: theme.text, fontWeight: "600", fontSize: 13 },
   chipTextSelected: { color: theme.white },
   list: { flexGrow: 1, backgroundColor: theme.background, padding: 16, gap: 12 },

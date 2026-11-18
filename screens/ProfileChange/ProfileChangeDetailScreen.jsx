@@ -13,7 +13,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGlobalState } from "../../context/GlobalContext";
 import { profileChangeStatusLabel } from "../../services/profileChangePayload";
@@ -24,6 +23,7 @@ import {
   rejectProfileChange,
   withdrawProfileChange,
 } from "../../services/profileChangeService";
+import ScreenHeader from "../../components/ScreenHeader";
 import { theme } from "../../constants/theme";
 
 function pictureUri(value) {
@@ -102,18 +102,10 @@ const ProfileChangeDetailScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.headerBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          REQUEST DETAIL
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Request detail" onBack={() => navigation.goBack()} />
 
       {query.isLoading ? (
-        <ActivityIndicator color={theme.white} style={styles.loader} />
+        <ActivityIndicator color={theme.primary} style={styles.loader} />
       ) : query.isError ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{getProfileChangeErrorMessage(query.error)}</Text>
@@ -245,20 +237,11 @@ const ProfileChangeDetailScreen = ({ navigation, route }) => {
 export default ProfileChangeDetailScreen;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.navy },
-  headerBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: { color: theme.white, fontSize: 16, fontWeight: "800", letterSpacing: 1 },
-  headerSpacer: { width: 26 },
+  screen: { flex: 1, backgroundColor: theme.white },
   loader: { marginTop: 40 },
   errorBox: { padding: 24, gap: 10 },
-  errorText: { color: theme.white },
-  retry: { color: theme.yellow, fontWeight: "700" },
+  errorText: { color: theme.danger },
+  retry: { color: theme.primary, fontWeight: "700" },
   content: { backgroundColor: theme.background, padding: 16, gap: 12, paddingBottom: 40 },
   card: {
     backgroundColor: theme.white,

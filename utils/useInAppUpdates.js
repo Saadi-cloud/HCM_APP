@@ -34,8 +34,7 @@ export default function useInAppUpdates() {
           }
         }
       } catch (error) {
-        // Production mein error sirf silent rakhen ya analytics mein bhej dein
-        console.log("In-App Update Error:", error.message);
+        if (__DEV__) console.warn("In-App Update Error:", error?.message ?? error);
       }
     };
 
