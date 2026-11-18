@@ -64,8 +64,8 @@ const TimeScreen = ({ navigation }) => {
   const [tracksYouMarker, setTracksYouMarker] = useState(true);
 
   const attendanceState = useMemo(
-    () => deriveAttendanceState(attendanceQuery.records, schedule, now.getTime()),
-    [attendanceQuery.records, schedule, now]
+    () => deriveAttendanceState(attendanceQuery.records, schedule, now.getTime(), attendanceQuery.punches),
+    [attendanceQuery.records, attendanceQuery.punches, schedule, now]
   );
 
   const [position, setPosition] = useState(null);
@@ -251,10 +251,6 @@ const TimeScreen = ({ navigation }) => {
       attendanceQuery.refetch();
       return;
     }
-    if (attendanceState.nextAction === "COMPLETE") {
-      Alert.alert("Attendance complete", "You have already checked in and checked out for this shift.");
-      return;
-    }
     if (!canCapture) {
       const message =
         officesError ||
@@ -305,24 +301,28 @@ const TimeScreen = ({ navigation }) => {
         Alert.alert("Attendance unavailable", getAttendanceErrorMessage(latest.error));
         return;
       }
+      if (!Array.isArray(latest.data?.punches)) {
+        Alert.alert(
+          "Attendance unavailable",
+          "Your last check-in or check-out could not be verified. Check your connection and try again."
+        );
+        return;
+      }
       const captureAt = Date.now();
-      const current = deriveAttendanceState(latest.data ?? [], schedule, captureAt);
+      const current = deriveAttendanceState(latest.data.records, schedule, captureAt, latest.data.punches);
 
-      if (isCheckIn) {
-        if (current.openRecord || current.completedRecord) {
-          Alert.alert(
-            "Already checked in",
-            current.openRecord
-              ? "You are already checked in for this shift. Use Check Out instead."
-              : "Attendance for this shift is already complete."
-          );
-          return;
-        }
-      } else if (!current.openRecord) {
+      if (isCheckIn && current.isOpen) {
+        Alert.alert(
+          "Already checked in",
+          `You checked in at ${formatTimeLabel(current.openSince)}. Check out before checking in again.`
+        );
+        return;
+      }
+      if (!isCheckIn && !current.isOpen) {
         Alert.alert(
           "No open check-in",
-          current.completedRecord
-            ? "You have already checked out for this shift."
+          current.sessions.length
+            ? `You already checked out at ${formatTimeLabel(current.lastOutAt)}. Check in again first.`
             : "There is no check-in for this shift to check out from."
         );
         return;
@@ -332,21 +332,19 @@ const TimeScreen = ({ navigation }) => {
       const result = await submitPunch(
         buildPunchPayload({ employeeId, punchType, punchAt: captureAt, position: fresh })
       );
-      const saved = result.daily;
-      if (Number(saved?.employeE_ID) !== Number(employeeId)) {
-        throw new Error("The saved record does not belong to the signed-in employee.");
+      if (Number(result.punch?.employeE_ID) !== Number(employeeId)) {
+        throw new Error("The saved punch does not belong to the signed-in employee.");
       }
+      const saved = Number(result.daily?.employeE_ID) === Number(employeeId) ? result.daily : null;
 
       lastSubmission.current = { type: captureType, at: Date.now() };
       setModalVisible(false);
       setSuccessDetails({
-        captureType: label,
-        captureTime: formatTimeLabel(
-          parseApiDateTime(isCheckIn ? saved.actuaL_IN : saved.actuaL_OUT) ?? captureAt
-        ),
+        captureType: isCheckIn && current.isReentry ? "Check In Again" : label,
+        captureTime: formatTimeLabel(parseApiDateTime(result.punch.puncH_DATETIME) ?? captureAt),
         attendanceDate: formatDateLabel(recordDateKey(saved) ?? current.attendanceDateKey),
         employeeName: profileQuery.data?.fullName || authData?.username,
-        attendanceId: saved.attendancE_ID,
+        attendanceId: saved?.attendancE_ID ?? null,
       });
     } catch (error) {
       Alert.alert(`${label} failed`, getAttendanceErrorMessage(error));
@@ -364,8 +362,8 @@ const TimeScreen = ({ navigation }) => {
   const captureLabel =
     attendanceState.nextAction === "CHECK_OUT"
       ? "Check Out"
-      : attendanceState.nextAction === "COMPLETE"
-      ? "Attendance Complete"
+      : attendanceState.isReentry
+      ? "Check In Again"
       : "Check In";
 
   const hours = now.getHours();
@@ -504,24 +502,40 @@ const TimeScreen = ({ navigation }) => {
           ) : attendanceQuery.isError ? (
             <Text style={styles.todayError}>Today's attendance could not be loaded.</Text>
           ) : (
-            <View style={styles.todayRow}>
-              <View style={styles.todayItem}>
-                <Text style={styles.todayLabel}>Check In</Text>
-                <Text style={styles.todayValue}>
-                  {formatTimeLabel(
-                    parseApiDateTime(
-                      (attendanceState.openRecord ?? attendanceState.completedRecord)?.actuaL_IN
-                    )
-                  )}
-                </Text>
+            <>
+              <View style={styles.todayRow}>
+                <View style={styles.todayItem}>
+                  <Text style={styles.todayLabel}>First In</Text>
+                  <Text style={styles.todayValue}>{formatTimeLabel(attendanceState.firstInAt)}</Text>
+                </View>
+                <View style={styles.todayItem}>
+                  <Text style={styles.todayLabel}>Last Out</Text>
+                  <Text style={styles.todayValue}>
+                    {attendanceState.isOpen ? "—" : formatTimeLabel(attendanceState.lastOutAt)}
+                  </Text>
+                </View>
+                <View style={styles.todayItem}>
+                  <Text style={styles.todayLabel}>Time In Office</Text>
+                  <Text style={styles.todayValue}>{formatDuration(attendanceState.workedMinutes)}</Text>
+                </View>
               </View>
-              <View style={styles.todayItem}>
-                <Text style={styles.todayLabel}>Check Out</Text>
-                <Text style={styles.todayValue}>
-                  {formatTimeLabel(parseApiDateTime(attendanceState.completedRecord?.actuaL_OUT))}
-                </Text>
-              </View>
-            </View>
+              {attendanceState.sessions.length > 1 || attendanceState.isReentry ? (
+                <View style={styles.sessions}>
+                  {attendanceState.sessions.map((session, index) => (
+                    <View key={`${session.inAt ?? "x"}-${session.outAt ?? "open"}-${index}`} style={styles.sessionRow}>
+                      <Text style={styles.sessionIndex}>{index + 1}</Text>
+                      <Text style={styles.sessionText}>
+                        {formatTimeLabel(session.inAt)} – {session.open ? "now" : formatTimeLabel(session.outAt)}
+                      </Text>
+                      {session.open ? <Text style={styles.sessionLive}>IN OFFICE</Text> : null}
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {!attendanceState.punchesKnown ? (
+                <Text style={styles.todayNote}>Punch details could not be loaded; showing the daily summary.</Text>
+              ) : null}
+            </>
           )}
           {attendanceState.staleOpenRecord ? (
             <Text style={styles.todayError}>
@@ -549,7 +563,7 @@ const TimeScreen = ({ navigation }) => {
         <TouchableOpacity
           style={[
             styles.captureButton,
-            (!canCapture || attendanceState.nextAction === "COMPLETE") && styles.captureDisabled,
+            !canCapture && styles.captureDisabled,
           ]}
           onPress={handleCapturePress}
           disabled={locating || submitting || attendanceQuery.isLoading}
@@ -573,6 +587,12 @@ const TimeScreen = ({ navigation }) => {
   );
 };
 
+function formatDuration(minutes) {
+  if (!(minutes > 0)) return "—";
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+}
+
 export default TimeScreen;
 
 const styles = StyleSheet.create({
@@ -595,7 +615,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   banner: {
-    backgroundColor: theme.yellow,
+    backgroundColor: theme.soft,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
@@ -723,6 +743,44 @@ const styles = StyleSheet.create({
     color: theme.danger,
     fontSize: 13,
   },
+  todayNote: {
+    color: theme.muted,
+    fontSize: 12,
+  },
+  sessions: {
+    borderTopWidth: 1,
+    borderTopColor: theme.border,
+    paddingTop: 8,
+    gap: 6,
+  },
+  sessionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  sessionIndex: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    overflow: "hidden",
+    textAlign: "center",
+    lineHeight: 20,
+    fontSize: 11,
+    fontWeight: "800",
+    color: theme.primary,
+    backgroundColor: theme.soft,
+  },
+  sessionText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    color: theme.text,
+  },
+  sessionLive: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: theme.green,
+  },
   linkButton: {
     alignSelf: "center",
   },
@@ -749,8 +807,8 @@ const styles = StyleSheet.create({
     gap: 10,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: theme.orange,
-    borderRadius: 40,
+    backgroundColor: theme.primary,
+    borderRadius: 14,
     paddingVertical: 16,
   },
   captureDisabled: {

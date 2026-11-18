@@ -15,6 +15,10 @@ import ApplyLeaveScreen from "../screens/LeaveRequest/ApplyLeaveScreen";
 import LeaveHistoryScreen from "../screens/LeaveRequest/LeaveHistoryScreen";
 import TeamLeaveHistoryScreen from "../screens/LeaveRequest/TeamLeaveHistoryScreen";
 import LeaveBalanceScreen from "../screens/LeaveRequest/LeaveBalanceScreen";
+import LeaveCalendarScreen from "../screens/LeaveRequest/LeaveCalendarScreen";
+import RequestStatusScreen from "../screens/RequestStatusScreen";
+import ThingsToDoScreen from "../screens/ThingsToDoScreen";
+import ActivityFeedScreen from "../screens/ActivityFeedScreen";
 import TimeChangeHomeScreen from "../screens/TimeChange/TimeChangeHomeScreen";
 import ApplyTimeChangeScreen from "../screens/TimeChange/ApplyTimeChangeScreen";
 import TimeChangeHistoryScreen from "../screens/TimeChange/TimeChangeHistoryScreen";
@@ -24,7 +28,6 @@ import ApplyProfileChangeScreen from "../screens/ProfileChange/ApplyProfileChang
 import ProfileChangeHistoryScreen from "../screens/ProfileChange/ProfileChangeHistoryScreen";
 import ProfileChangeApprovalsScreen from "../screens/ProfileChange/ProfileChangeApprovalsScreen";
 import ProfileChangeDetailScreen from "../screens/ProfileChange/ProfileChangeDetailScreen";
-import ModulePlaceholderScreen from "../screens/ModulePlaceholderScreen";
 import { useGlobalState } from "../context/GlobalContext";
 
 const RootStack = createNativeStackNavigator();
@@ -65,6 +68,10 @@ const StackNavigator = () => {
             <RootStack.Screen name="LeaveHistory" component={LeaveHistoryScreen} />
             <RootStack.Screen name="TeamLeaveHistory" component={TeamLeaveHistoryScreen} />
             <RootStack.Screen name="LeaveBalance" component={LeaveBalanceScreen} />
+            <RootStack.Screen name="LeaveCalendar" component={LeaveCalendarScreen} />
+            <RootStack.Screen name="RequestStatus" component={RequestStatusScreen} />
+            <RootStack.Screen name="ThingsToDo" component={ThingsToDoScreen} />
+            <RootStack.Screen name="ActivityFeed" component={ActivityFeedScreen} />
             <RootStack.Screen name="TimeChangeHome" component={TimeChangeHomeScreen} />
             <RootStack.Screen name="ApplyTimeChange" component={ApplyTimeChangeScreen} />
             <RootStack.Screen name="TimeChangeHistory" component={TimeChangeHistoryScreen} />
@@ -74,7 +81,6 @@ const StackNavigator = () => {
             <RootStack.Screen name="ProfileChangeHistory" component={ProfileChangeHistoryScreen} />
             <RootStack.Screen name="ProfileChangeApprovals" component={ProfileChangeApprovalsScreen} />
             <RootStack.Screen name="ProfileChangeDetail" component={ProfileChangeDetailScreen} />
-            <RootStack.Screen name="ModulePlaceholder" component={ModulePlaceholderScreen} />
           </RootStack.Group>
         )}
       </RootStack.Navigator>

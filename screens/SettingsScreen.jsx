@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { useGlobalState } from "../context/GlobalContext";
+import ScreenHeader from "../components/ScreenHeader";
 import { getBiometricSupport } from "../utils/biometrics";
 import { theme } from "../constants/theme";
 
@@ -25,17 +26,20 @@ const SettingsScreen = ({ navigation }) => {
     }
   };
 
+  const confirmSignOut = () => {
+    Alert.alert("Sign Out", "Do you want to sign out of DWP HCM?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Sign Out", style: "destructive", onPress: logout },
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>SETTINGS</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+      <ScreenHeader title="Settings" onBack={() => navigation.goBack()} />
 
       <View style={styles.content}>
+        <Text style={styles.title}>Settings</Text>
+        <Text style={styles.subtitle}>Control sign-in and review your app details.</Text>
         <View style={styles.card}>
           <View style={styles.row}>
             <Ionicons name="finger-print-outline" size={24} color={theme.navy} />
@@ -67,7 +71,7 @@ const SettingsScreen = ({ navigation }) => {
           <InfoRow label="App version" value={Constants.expoConfig?.version} />
         </View>
 
-        <TouchableOpacity style={styles.signOut} onPress={logout}>
+        <TouchableOpacity style={styles.signOut} onPress={confirmSignOut}>
           <Ionicons name="log-out-outline" size={20} color={theme.white} />
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
@@ -91,33 +95,32 @@ export default SettingsScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: theme.background,
-  },
-  header: {
-    backgroundColor: theme.navy,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    color: theme.white,
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  headerSpacer: {
-    width: 26,
+    backgroundColor: theme.white,
   },
   content: {
-    padding: 16,
+    flex: 1,
+    padding: 18,
+    backgroundColor: theme.background,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: theme.navy,
+    letterSpacing: -0.8,
+  },
+  subtitle: {
+    fontSize: 12,
+    color: theme.muted,
+    marginTop: 6,
+    marginBottom: 16,
   },
   card: {
     backgroundColor: theme.white,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: "#E1EAF3",
+    padding: 17,
+    marginBottom: 14,
   },
   row: {
     flexDirection: "row",
@@ -164,8 +167,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 8,
-    backgroundColor: theme.orange,
-    borderRadius: 40,
+    backgroundColor: theme.danger,
+    borderRadius: 14,
     paddingVertical: 14,
   },
   signOutText: {

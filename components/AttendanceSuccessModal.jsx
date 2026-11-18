@@ -8,7 +8,6 @@ const AttendanceSuccessModal = ({ visible, details, onClose }) => (
       <View style={styles.sheet}>
         <Ionicons name="checkmark-circle" size={64} color="#15803D" style={styles.icon} />
         <Text style={styles.title}>You have successfully submitted</Text>
-        {console.log("details", details)}
         <Row label="Capture Type" value={details?.captureType} />
         <Row label="Capture Time" value={details?.captureTime} />
         <Row label="Attendance Date" value={details?.attendanceDate} />

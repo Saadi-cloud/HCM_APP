@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     gap: 8,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: theme.orange,
+    backgroundColor: theme.primary,
     borderRadius: 10,
     paddingVertical: 14,
   },

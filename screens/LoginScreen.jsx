@@ -90,7 +90,7 @@ const LoginScreen = () => {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <LinearGradient colors={["#0B3F8C", "#145FC2", "#1A73E8"]} style={styles.gradient}>
+      <LinearGradient colors={[theme.navy, theme.darkBlue, theme.primary]} style={styles.gradient}>
         <KeyboardAwareScrollView
           contentContainerStyle={styles.scroll}
           enableOnAndroid

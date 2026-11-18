@@ -1,4 +1,4 @@
-import { formatBusinessDateTime } from "../utils/dateTime.js";
+import { apiDateKey, formatBusinessDateTime, formatDateLabel } from "../utils/dateTime.js";
 import { buildLeaveDetailRows, DAY_TYPES, totalLeaveDays } from "../utils/leaveDays.js";
 
 const lowerKey = (key) => String(key).toLowerCase().replace(/_/g, "");
@@ -117,6 +117,14 @@ export function normalizeLeaveHistoryItem(raw) {
     lastUpdatedByName: map.lastupdatedbyname ?? null,
     days: asList(map.days).map(normalizeLeaveHistoryDay).filter(Boolean),
   };
+}
+
+export function leaveRangeLabel(item) {
+  const from = apiDateKey(item?.fromDate);
+  const to = apiDateKey(item?.toDate);
+  const days = Number(item?.totalDays);
+  const range = from && to && from !== to ? `${formatDateLabel(from)} – ${formatDateLabel(to)}` : formatDateLabel(from);
+  return Number.isFinite(days) && days > 0 ? `${range} · ${days} day${days === 1 ? "" : "s"}` : range;
 }
 
 export function normalizeLeaveHistoryPage(payload) {

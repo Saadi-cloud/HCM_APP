@@ -32,6 +32,16 @@ export async function fetchAttendanceList(employeeId, fromDateKey, toDateKey) {
     .filter((record) => record && Number(record.employeE_ID) === Number(employeeId));
 }
 
+// Punches decide open/closed state (multiple IN/OUT per day); the daily row stays the fallback.
+export async function fetchAttendanceSnapshot(employeeId, todayKey) {
+  const fromKey = addDays(todayKey, -1);
+  const [records, punches] = await Promise.all([
+    fetchAttendanceList(employeeId, fromKey, todayKey),
+    fetchPunchList(employeeId, fromKey, addDays(todayKey, 1)).catch(() => null),
+  ]);
+  return { records, punches };
+}
+
 async function fetchAround(employeeId, dateKey) {
   return fetchAttendanceList(employeeId, addDays(dateKey, -1), addDays(dateKey, 1));
 }
@@ -102,15 +112,9 @@ export async function submitPunch(payload) {
     }
   }
 
+  // The daily row keeps one in/out pair, so a re-entry punch may not change it; the confirmed punch is the record.
   const punchAt = parseApiDateTime(payload.puncH_DATETIME);
-  const daily = await waitForDailyRecord(payload.employeE_ID, payload.puncH_TYPE, punchAt);
-  if (!daily) {
-    const error = new Error(
-      "Your punch was saved, but the attendance day was not processed yet. Check history in a moment before trying again."
-    );
-    error.punchSaved = true;
-    throw error;
-  }
+  const daily = await waitForDailyRecord(payload.employeE_ID, payload.puncH_TYPE, punchAt).catch(() => null);
 
   return { punch: confirmed, daily };
 }
@@ -118,12 +122,6 @@ export async function submitPunch(payload) {
 export function getAttendanceErrorMessage(error) {
   if (error?.code === "ECONNABORTED") {
     return "The request timed out. Your attendance may not be saved — check your attendance history.";
-  }
-  if (error?.punchSaved) {
-    return (
-      error.message ||
-      "Your punch was logged, but the attendance day was not processed. Check history before trying again."
-    );
   }
   if (!error?.response) {
     return error?.message || "Unable to reach the payroll server. Check your connection.";

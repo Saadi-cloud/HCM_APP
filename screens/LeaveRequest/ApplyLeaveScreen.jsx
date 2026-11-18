@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   typeBanner: {
-    backgroundColor: theme.yellow,
+    backgroundColor: theme.soft,
     borderRadius: 16,
     padding: 14,
     gap: 10,

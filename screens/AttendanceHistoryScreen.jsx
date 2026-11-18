@@ -13,6 +13,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { useGlobalState } from "../context/GlobalContext";
 import DateRangePicker from "../components/DateRangePicker";
+import ScreenHeader from "../components/ScreenHeader";
+import BottomTabBar from "../components/BottomTabBar";
+import StatusPill from "../components/StatusPill";
 import { fetchAttendanceList, getAttendanceErrorMessage } from "../services/attendanceService";
 import { recordDateKey } from "../services/attendancePayload";
 import { businessDateKey, formatDateLabel, formatTimeLabel, parseApiDateTime, startOfMonthKey } from "../utils/dateTime";
@@ -29,7 +32,7 @@ export function formatMinutes(value) {
 
 export function statusColor(status) {
   const value = String(status ?? "").toUpperCase();
-  if (value === "PRESENT") return "#15803D";
+  if (value === "PRESENT") return theme.green;
   if (value === "ABSENT") return theme.danger;
   if (value.includes("LEAVE")) return theme.orange;
   return theme.muted;
@@ -75,9 +78,7 @@ const AttendanceHistoryScreen = ({ navigation }) => {
       >
         <View style={styles.itemHeader}>
           <Text style={styles.itemDate}>{formatDateLabel(recordDateKey(item))}</Text>
-          <Text style={[styles.status, { color: statusColor(status), borderColor: statusColor(status) }]}>
-            {status}
-          </Text>
+          <StatusPill status={status} />
         </View>
         <View style={styles.timesRow}>
           <TimeBlock label="Scheduled" inValue={item.scheduleD_IN} outValue={item.scheduleD_OUT} />
@@ -94,14 +95,14 @@ const AttendanceHistoryScreen = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
-          <Ionicons name="chevron-back" size={26} color={theme.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>ATTENDANCE</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <ScreenHeader
+        title="Attendance"
+        onBack={navigation.canGoBack() ? () => navigation.goBack() : undefined}
+        rightIcon="time-outline"
+        rightLabel="Open time screen"
+        onRightPress={() => navigation.navigate("Time")}
+      />
 
       <FlatList
         data={records}
@@ -111,6 +112,8 @@ const AttendanceHistoryScreen = ({ navigation }) => {
         refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={query.refetch} />}
         ListHeaderComponent={
           <View style={styles.listHeader}>
+            <Text style={styles.title}>Attendance history</Text>
+            <Text style={styles.subtitle}>Review your daily check-in, check-out and work hours.</Text>
             <DateRangePicker
               fromDate={fromDate}
               toDate={toDate}
@@ -148,6 +151,7 @@ const AttendanceHistoryScreen = ({ navigation }) => {
           )
         }
       />
+      <BottomTabBar navigation={navigation} current="AttendanceHistory" />
     </SafeAreaView>
   );
 };
@@ -177,27 +181,11 @@ export default AttendanceHistoryScreen;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: theme.navy,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  headerTitle: {
-    color: theme.white,
-    fontSize: 18,
-    fontWeight: "800",
-    letterSpacing: 2,
-  },
-  headerSpacer: {
-    width: 26,
+    backgroundColor: theme.white,
   },
   list: {
     flexGrow: 1,
-    padding: 16,
+    padding: 18,
     gap: 12,
     backgroundColor: theme.background,
   },
@@ -205,16 +193,27 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 2,
   },
+  title: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: theme.navy,
+    letterSpacing: -0.8,
+  },
+  subtitle: {
+    fontSize: 12,
+    color: theme.muted,
+    marginTop: -6,
+  },
   count: {
     fontSize: 12,
     color: theme.muted,
   },
   item: {
     backgroundColor: theme.white,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 19,
+    padding: 16,
     borderWidth: 1,
-    borderColor: theme.border,
+    borderColor: "#E1EAF3",
     gap: 10,
   },
   itemHeader: {
@@ -226,15 +225,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
     color: theme.navy,
-  },
-  status: {
-    fontSize: 11,
-    fontWeight: "800",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: "hidden",
   },
   timesRow: {
     flexDirection: "row",
