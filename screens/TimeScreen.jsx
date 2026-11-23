@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MapView, { Circle, Marker } from "react-native-maps";
+import Constants from "expo-constants";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGlobalState } from "../context/GlobalContext";
@@ -43,6 +45,7 @@ import { DUPLICATE_SUBMISSION_COOLDOWN_MS } from "../constants/config";
 import { cardShadow, theme, tones } from "../constants/theme";
 
 const MAP_DELTA = 0.02;
+const MAP_AVAILABLE = Platform.OS !== "android" || Constants.expoConfig?.extra?.hasGoogleMapsAndroidKey === true;
 const OFFLINE_MESSAGE = "You are offline. Connect to the internet to mark attendance.";
 
 function useClock(intervalMs = 15000) {
@@ -460,7 +463,7 @@ const TimeScreen = ({ navigation }) => {
             ) : null}
           </View>
           <View style={styles.mapWrap}>
-            {position ? (
+            {position && MAP_AVAILABLE ? (
               <MapView
                 ref={mapRef}
                 style={StyleSheet.absoluteFill}
@@ -525,6 +528,11 @@ const TimeScreen = ({ navigation }) => {
               <View style={styles.mapPlaceholder}>
                 {locating ? <ActivityIndicator color={theme.primary} /> : null}
                 <Ionicons name="map-outline" size={40} color={theme.muted} />
+                {!MAP_AVAILABLE ? (
+                  <Text style={styles.mapUnavailable}>
+                    Map preview is unavailable in this build. Your location is still verified below.
+                  </Text>
+                ) : null}
               </View>
             )}
             <TouchableOpacity
@@ -714,7 +722,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#DCE8E8",
   },
-  mapPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
+  mapPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, padding: 16 },
+  mapUnavailable: { fontSize: 12, color: theme.muted, textAlign: "center" },
   refresh: {
     position: "absolute",
     right: 10,

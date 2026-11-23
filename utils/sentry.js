@@ -33,11 +33,6 @@ export function identifyUser(userId) {
   Sentry.setUser(Number(userId) > 0 ? { id: String(userId) } : null);
 }
 
-export function sendTestError() {
-  if (!sentryEnabled) return null;
-  return Sentry.captureException(new Error("DWP HCM Sentry test error"));
-}
-
 export function wrapRoot(Component) {
   return sentryEnabled ? Sentry.wrap(Component) : Component;
 }
