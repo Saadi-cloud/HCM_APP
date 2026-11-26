@@ -143,7 +143,9 @@ const DashboardScreen = ({ navigation }) => {
         <LinearGradient colors={[theme.navy, theme.primary]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.head}>
           <View style={styles.ring} />
           <View style={styles.headTop}>
-            <Image source={require("../assets/icon.png")} style={styles.logo} resizeMode="contain" />
+            <View style={styles.logoTile}>
+              <Image source={require("../assets/icon.png")} style={styles.logo} resizeMode="contain" />
+            </View>
             <View style={styles.flex}>
               <Text style={styles.brand}>DWP HCM</Text>
               <Text style={styles.company} numberOfLines={1}>
@@ -312,7 +314,17 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.055)",
   },
   headTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logo: { width: 30, height: 47, borderRadius: 4 },
+  // icon.png carries ~20% white padding; oversizing it inside a clipped tile crops that padding.
+  logoTile: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: theme.white,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  logo: { width: 58, height: 58 },
   brand: { color: theme.white, fontSize: 15, fontWeight: "800", letterSpacing: 0.3 },
   company: { color: "#B5D6EB", fontSize: 11, marginTop: 2 },
   greet: { color: "#C1DCED", fontSize: 13, marginTop: 29 },

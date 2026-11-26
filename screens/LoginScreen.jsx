@@ -95,7 +95,9 @@ const LoginScreen = () => {
             <View style={styles.centerWrap}>
               <View style={styles.card}>
                 <View style={styles.brandRow}>
-                  <Image source={require("../assets/icon.png")} style={styles.logo} resizeMode="contain" />
+                  <View style={styles.logoTile}>
+                    <Image source={require("../assets/icon.png")} style={styles.logo} resizeMode="contain" />
+                  </View>
                   <Text style={styles.brandText}>
                     <Text style={styles.brandAccent}>DWP</Text> HCM
                   </Text>
@@ -219,10 +221,19 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 18,
   },
+  // icon.png carries ~20% white padding; oversizing it inside a clipped tile crops that padding.
+  logoTile: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: theme.white,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   logo: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 70,
+    height: 70,
   },
   brandText: {
     fontSize: 26,
