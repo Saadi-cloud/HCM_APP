@@ -5,7 +5,7 @@
   "build": {
     "base": {
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL_DEV": "https://testapi.dwp.com.pk",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.payroll.dwp.com.pk",
         "EXPO_PUBLIC_SENTRY_DSN": "https://ffcc6368790e7bbc7b33d004b04a0d4b@o4512451577184256.ingest.de.sentry.io/4512451593699408"
       }
     },
