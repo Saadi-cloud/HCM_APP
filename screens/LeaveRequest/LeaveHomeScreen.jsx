@@ -1,4 +1,13 @@
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -18,6 +27,8 @@ import { businessDateKey } from "../../utils/dateTime";
 import { cardShadow, theme, tones } from "../../constants/theme";
 
 const FALLBACK_KEYS = ["APPLY_LEAVE", "MY_LEAVE"];
+const CONTENT_PADDING = 18;
+const MENU_GAP = 10;
 
 const MENU = [
   { key: "apply", screenKey: "APPLY_LEAVE", title: "Apply leave", note: "Request time off", icon: "add-circle-outline", tone: tones.blue, route: "ApplyLeave" },
@@ -31,6 +42,8 @@ const MENU = [
 const LeaveHomeScreen = ({ navigation }) => {
   const { employeeId, accessToken, mobileProfile, mobileProfileReady } = useGlobalState();
   const leaveYear = Number(businessDateKey().slice(0, 4));
+  const { width } = useWindowDimensions();
+  const tileWidth = Math.floor((width - CONTENT_PADDING * 2 - MENU_GAP) / 2);
   const hasProfileScreens = MENU.some((item) => profileHasScreen(mobileProfile, item.screenKey));
   const allowed = (screenKey) =>
     hasProfileScreens ? profileHasScreen(mobileProfile, screenKey) : FALLBACK_KEYS.includes(screenKey);
@@ -87,7 +100,7 @@ const LeaveHomeScreen = ({ navigation }) => {
             {menu.map((item) => (
               <TouchableOpacity
                 key={item.key}
-                style={styles.tile}
+                style={[styles.tile, { width: tileWidth }]}
                 activeOpacity={0.85}
                 onPress={() => navigation.navigate(item.route)}
               >
@@ -171,14 +184,13 @@ export default LeaveHomeScreen;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.white },
   loader: { marginTop: 40 },
-  content: { flexGrow: 1, backgroundColor: theme.background, padding: 18, paddingBottom: 28 },
+  content: { flexGrow: 1, backgroundColor: theme.background, padding: CONTENT_PADDING, paddingBottom: 28 },
   flex: { flex: 1 },
   title: { fontSize: 22, fontWeight: "800", color: theme.navy, letterSpacing: -0.8 },
   subtitle: { fontSize: 12, color: theme.muted, marginTop: 6, marginBottom: 14, lineHeight: 18 },
   roleLine: { fontSize: 11, color: theme.primary, fontWeight: "800", marginTop: -6, marginBottom: 14 },
-  menu: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 },
+  menu: { flexDirection: "row", flexWrap: "wrap", gap: MENU_GAP, marginBottom: 14 },
   tile: {
-    width: "48.5%",
     backgroundColor: theme.white,
     borderRadius: 16,
     borderWidth: 1,

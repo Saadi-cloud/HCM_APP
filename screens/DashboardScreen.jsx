@@ -8,6 +8,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -57,6 +58,10 @@ const WORKDAY_COPY = {
   REENTRY: { status: "Checked out", cta: "Check in again", icon: "refresh-outline", tone: tones.amber },
 };
 
+const BODY_PADDING = 18;
+const GRID_GAP = 8;
+const GRID_COLUMNS = 4;
+
 const DashboardScreen = ({ navigation }) => {
   const { authData, employeeId, accessToken, biometricPreferenceKnown, setBiometricPreference, mobileProfile } =
     useGlobalState();
@@ -66,6 +71,8 @@ const DashboardScreen = ({ navigation }) => {
   const requests = useMyRequests();
   const offered = useRef(false);
   const [now, setNow] = useState(Date.now());
+  const { width } = useWindowDimensions();
+  const quickItemWidth = Math.floor((width - BODY_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS);
 
   const today = businessDateKey(now);
   const monthStart = startOfMonthKey(now);
@@ -210,7 +217,7 @@ const DashboardScreen = ({ navigation }) => {
           </View>
           <View style={styles.grid}>
             {modules.map((module) => (
-              <TouchableOpacity key={module.key} style={styles.quickItem} onPress={() => open(module.route)} activeOpacity={0.85}>
+              <TouchableOpacity key={module.key} style={[styles.quickItem, { width: quickItemWidth }]} onPress={() => open(module.route)} activeOpacity={0.85}>
                 <View style={[styles.quickIcon, { backgroundColor: module.tone.background }]}>
                   <Ionicons name={module.icon} size={20} color={module.tone.color} />
                   {module.key === "requests" && pendingCount > 0 ? (
@@ -342,7 +349,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarText: { color: theme.white, fontSize: 14, fontWeight: "900" },
-  body: { paddingHorizontal: 18, marginTop: -28 },
+  body: { paddingHorizontal: BODY_PADDING, marginTop: -28 },
   workday: {
     backgroundColor: theme.white,
     borderRadius: 17,
@@ -388,9 +395,8 @@ const styles = StyleSheet.create({
   },
   secondary: { fontSize: 11, color: theme.muted },
   link: { fontSize: 12, color: theme.primary, fontWeight: "800" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP },
   quickItem: {
-    width: "23.2%",
     minHeight: 92,
     backgroundColor: theme.white,
     borderRadius: 16,
