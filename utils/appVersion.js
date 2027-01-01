@@ -2,29 +2,17 @@
 // Update guide: config/IOS_BUILD_CHECKLIST.txt
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import { api } from "./Api";
 
-export const IOS_APP_STORE_ID = "6760689664";
+const IOS_APP_STORE_ID = "6844391992";
 
-// Unlisted app — only accessible via direct link (not in App Store search)
-export const IOS_APP_STORE_URL =
-  "https://apps.apple.com/app/id6760689664";
+export const IOS_APP_STORE_URL = `https://apps.apple.com/app/dwp-hcm/id${IOS_APP_STORE_ID}`;
+export const IOS_APP_STORE_ITMS_URL = `itms-apps://apps.apple.com/app/id${IOS_APP_STORE_ID}`;
 
-export const IOS_APP_STORE_ITMS_URL =
-  "itms-apps://apps.apple.com/app/id6760689664";
-
-const DEFAULT_VERSION_CHECK_URL =
-  "https://cssapp.dwp.com.pk/ios-version.json";
+// Server JSON (format: config/ios-version.json)
+const VERSION_CHECK_URL = "https://cssapp.dwp.com.pk/ios-version-hcm.json";
 
 export function getAppConfigVersion() {
   return Constants.expoConfig?.version ?? null;
-}
-
-export function getProductionBundleId() {
-  return (
-    Constants.expoConfig?.ios?.bundleIdentifier ||
-    "com.dwp.hcm"
-  );
 }
 
 function isLikelyExpoRuntimeVersion(nativeVersion, configVersion) {
@@ -40,133 +28,54 @@ export function getInstalledAppVersion() {
   const configVersion = getAppConfigVersion();
   const nativeVersion = Application.nativeApplicationVersion;
 
-  if (
-    configVersion &&
-    nativeVersion &&
-    isLikelyExpoRuntimeVersion(nativeVersion, configVersion)
-  ) {
+  if (configVersion && nativeVersion && isLikelyExpoRuntimeVersion(nativeVersion, configVersion)) {
     return configVersion;
   }
 
   return nativeVersion || configVersion || null;
 }
 
-export function isUpdateAvailable(installedVersion, storeVersion) {
-  if (!installedVersion || !storeVersion) return false;
-
-  const current = String(installedVersion)
+function parseVersion(value) {
+  return String(value)
     .trim()
     .split(/[(\s+-]/)[0]
     .split(".")
     .map((part) => parseInt(part, 10) || 0);
+}
 
-  const latest = String(storeVersion)
-    .trim()
-    .split(/[(\s+-]/)[0]
-    .split(".")
-    .map((part) => parseInt(part, 10) || 0);
+export function isVersionLower(installedVersion, targetVersion) {
+  if (!installedVersion || !targetVersion) return false;
 
-  const length = Math.max(current.length, latest.length);
+  const current = parseVersion(installedVersion);
+  const target = parseVersion(targetVersion);
+  const length = Math.max(current.length, target.length);
 
   for (let i = 0; i < length; i++) {
     const c = current[i] || 0;
-    const l = latest[i] || 0;
-    if (l > c) return true;
-    if (l < c) return false;
+    const t = target[i] || 0;
+    if (t > c) return true;
+    if (t < c) return false;
   }
 
   return false;
 }
 
-function normalizeVersionPayload(data) {
-  if (!data) return null;
+export async function fetchIOSLatestVersionInfo() {
+  if (!VERSION_CHECK_URL) return null;
 
-  const iosBlock = data.ios ?? data.iOS ?? data;
-  const version =
-    iosBlock.latestVersion ??
-    iosBlock.version ??
-    iosBlock.LatestVersion ??
-    data.latestVersion ??
-    data.version ??
-    data.data?.version ??
-    data.data?.latestVersion ??
-    null;
-
-  const storeUrl =
-    iosBlock.storeUrl ??
-    iosBlock.appStoreUrl ??
-    data.storeUrl ??
-    data.appStoreUrl ??
-    data.data?.storeUrl ??
-    IOS_APP_STORE_URL;
-
-  if (!version) return null;
-
-  return {
-    version: String(version),
-    storeUrl,
-  };
-}
-
-async function fetchVersionFromUrl(url) {
-  const cacheBuster = Date.now();
-  const separator = url.includes("?") ? "&" : "?";
-  const response = await fetch(`${url}${separator}t=${cacheBuster}`, {
+  const separator = VERSION_CHECK_URL.includes("?") ? "&" : "?";
+  const response = await fetch(`${VERSION_CHECK_URL}${separator}t=${Date.now()}`, {
     headers: { "Cache-Control": "no-cache" },
   });
-
   if (!response.ok) return null;
 
-  const data = await response.json();
-  return normalizeVersionPayload(data);
-}
-
-async function fetchVersionFromBackend() {
-  try {
-    const response = await api.get("/api/MobileApp/version", {
-      params: { platform: "ios" },
-      timeout: 15000,
-    });
-    return normalizeVersionPayload(response.data);
-  } catch {
-    return null;
-  }
-}
-
-function getFallbackVersionFromConfig() {
-  const extra = Constants.expoConfig?.extra ?? {};
-  const version = extra.iosLatestVersion ?? null;
-
-  if (!version) return null;
+  const block = (await response.json())?.ios;
+  const latestVersion = block?.latestVersion ?? block?.version ?? null;
+  if (!latestVersion) return null;
 
   return {
-    version: String(version),
-    storeUrl: extra.iosAppStoreUrl ?? IOS_APP_STORE_URL,
+    latestVersion: String(latestVersion),
+    minimumVersion: block.minimumVersion ? String(block.minimumVersion) : null,
+    storeUrl: block.storeUrl || IOS_APP_STORE_URL,
   };
-}
-
-/**
- * Unlisted App Store apps are not reliably available via iTunes Lookup on devices.
- * Latest version must come from your own server JSON or backend API.
- */
-export async function fetchIOSLatestVersionInfo() {
-  const versionCheckUrl =
-    Constants.expoConfig?.extra?.iosVersionCheckUrl ??
-    DEFAULT_VERSION_CHECK_URL;
-
-  const sources = [
-    () => fetchVersionFromBackend(),
-    () => fetchVersionFromUrl(versionCheckUrl),
-  ];
-
-  for (const getVersion of sources) {
-    try {
-      const info = await getVersion();
-      if (info?.version) return info;
-    } catch {
-      // try next source
-    }
-  }
-
-  return getFallbackVersionFromConfig();
 }

@@ -14,7 +14,7 @@ initSentry();
 wireQueryLifecycle();
 
 function App() {
-  // Store binary updates (Play Store / App Store)
+  // Android: Play Store in-app update (iOS ka popup neeche IOSUpdatePopup)
   useInAppUpdates();
   // OTA JS/asset updates to all devices (EAS Update)
   useEASUpdates();

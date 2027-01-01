@@ -34,11 +34,11 @@ eas build --platform ios
 // ═══════════════════════════════════════════════════════════════
 // iOS BUILD SE PEHLE — VERSION UPDATE (detail: config/IOS_BUILD_CHECKLIST.txt)
 // ═══════════════════════════════════════════════════════════════
-// ① app.json → "version"              (e.g. 1.0.6 → 1.0.7)
-// ② app.json → "ios.buildNumber"      (e.g. "6" → "7", har build +1)
-// ③ app.json → "extra.iosLatestVersion" (same as version)
-// ④ config/ios-version.json → "latestVersion" (same as version)
+// ① app.json → "version"              (e.g. 1.0.0 → 1.0.1)
+//    buildNumber EAS khud badhata hai (autoIncrement).
+// ② config/ios-version.json → "latestVersion" (same as version)
 //
 // App Store LIVE ke BAAD (build NAHI, sirf server upload):
-// ⑤ config/ios-version.json → upload to https://cssapp.dwp.com.pk/ios-version.json
+// ③ config/ios-version.json → upload to https://cssapp.dwp.com.pk/ios-version-hcm.json
+// Android: Play Store in-app update (expo-in-app-updates) — JSON ki zaroorat nahi.
 // ═══════════════════════════════════════════════════════════════

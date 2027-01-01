@@ -1,37 +1,18 @@
 import { useEffect } from "react";
-import { Alert, Platform } from "react-native";
+import { Platform } from "react-native";
 
+// Android only — Play Store in-app update. iOS private distribution hai, us ka popup: components/IOSUpdatePopup.jsx
 export default function useInAppUpdates() {
   useEffect(() => {
-    if (Platform.OS === "web" || Platform.OS === "ios") return;
+    if (Platform.OS !== "android") return;
 
     const checkUpdates = async () => {
       try {
         const ExpoInAppUpdates = await import("expo-in-app-updates");
-        const result = await ExpoInAppUpdates.checkForUpdate();
-        const { updateAvailable } = result;
-
+        const { updateAvailable } = await ExpoInAppUpdates.checkForUpdate();
         if (updateAvailable) {
-          if (Platform.OS === "android") {
-            // Android par automatic update popup (Flexible)
+          // Flexible update: background mein download, phir app restart ho kar install
           await ExpoInAppUpdates.checkAndStartUpdate(false);
-          } else {
-            // iOS ke liye manual alert
-            Alert.alert(
-              "Update Available",
-              "A new version of the app is available with improvements and bug fixes. Would you like to update now?",
-              [
-                {
-                  text: "Update",
-                  isPreferred: true,
-                  onPress: async () => {
-                    await ExpoInAppUpdates.startUpdate();
-                  },
-                },
-                { text: "Cancel", style: "cancel" },
-              ]
-            );
-          }
         }
       } catch (error) {
         if (__DEV__) console.warn("In-App Update Error:", error?.message ?? error);

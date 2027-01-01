@@ -1,107 +1,96 @@
-// iOS update popup — version server JSON se aata hai (unlisted app).
+// iOS update popup — version server JSON se aata hai (private distribution).
+// Android par update Play Store in-app update se aata hai: utils/useInAppUpdates.js
 // Version update guide: config/IOS_BUILD_CHECKLIST.txt
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Linking,
-  Platform,
-  AppState,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, Linking, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { theme } from "../constants/theme";
 import {
   fetchIOSLatestVersionInfo,
   getInstalledAppVersion,
   IOS_APP_STORE_ITMS_URL,
-  IOS_APP_STORE_URL,
-  isUpdateAvailable,
+  isVersionLower,
 } from "../utils/appVersion";
 
+async function resolveUpdate() {
+  const currentVersion = getInstalledAppVersion();
+  if (!currentVersion) return null;
+
+  const info = await fetchIOSLatestVersionInfo();
+  if (!info || !isVersionLower(currentVersion, info.latestVersion)) return null;
+
+  return {
+    latestVersion: info.latestVersion,
+    storeUrl: info.storeUrl,
+    required: isVersionLower(currentVersion, info.minimumVersion),
+  };
+}
+
 export default function IOSUpdatePopup() {
-  const [showPopup, setShowPopup] = useState(false);
-  const [latestVersion, setLatestVersion] = useState("");
-  const [storeUrl, setStoreUrl] = useState(IOS_APP_STORE_URL);
-  const isCheckingRef = useRef(false);
-
-  const checkIOSUpdate = useCallback(async () => {
-    if (Platform.OS !== "ios" || isCheckingRef.current) return;
-
-    isCheckingRef.current = true;
-
-    try {
-      const currentVersion = getInstalledAppVersion();
-      if (!currentVersion) return;
-
-      const versionInfo = await fetchIOSLatestVersionInfo();
-      if (!versionInfo?.version) return;
-
-      const { version: storeVersion, storeUrl: resolvedStoreUrl } = versionInfo;
-      const updateAvailable = isUpdateAvailable(currentVersion, storeVersion);
-
-      if (updateAvailable) {
-        setLatestVersion(storeVersion);
-        setStoreUrl(resolvedStoreUrl || IOS_APP_STORE_URL);
-        setShowPopup(true);
-      }
-    } catch (error) {
-      if (__DEV__) console.warn("iOS update check error:", error?.message ?? error);
-    } finally {
-      isCheckingRef.current = false;
-    }
-  }, []);
+  const [update, setUpdate] = useState(null);
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;
 
-    checkIOSUpdate();
+    let checking = false;
+    const check = () => {
+      if (checking) return;
+      checking = true;
+      resolveUpdate()
+        .then(setUpdate)
+        .catch((error) => {
+          if (__DEV__) console.warn("iOS update check error:", error?.message ?? error);
+        })
+        .finally(() => {
+          checking = false;
+        });
+    };
 
+    check();
     const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        checkIOSUpdate();
-      }
+      if (nextState === "active") check();
     });
-
     return () => subscription.remove();
-  }, [checkIOSUpdate]);
+  }, []);
 
   const openAppStore = async () => {
     try {
       const canOpenItms = await Linking.canOpenURL(IOS_APP_STORE_ITMS_URL);
-      await Linking.openURL(canOpenItms ? IOS_APP_STORE_ITMS_URL : storeUrl);
+      await Linking.openURL(canOpenItms ? IOS_APP_STORE_ITMS_URL : update.storeUrl);
     } catch (error) {
       if (__DEV__) console.warn("Could not open App Store:", error?.message ?? error);
     }
   };
 
+  const dismiss = () => {
+    if (!update?.required) setUpdate(null);
+  };
+
   return (
     <Modal
-      visible={showPopup}
+      visible={!!update}
       transparent
       animationType="fade"
       presentationStyle="overFullScreen"
-      onRequestClose={() => setShowPopup(false)}
+      onRequestClose={dismiss}
     >
       <View style={styles.overlay}>
         <View style={styles.popup}>
-          <Text style={styles.title}>Update Available</Text>
-
+          <Text style={styles.title}>Update available</Text>
           <Text style={styles.message}>
-            A new version of this app is available. Please update to version{" "}
-            {latestVersion} for the best experience.
+            {update?.required
+              ? `This version is no longer supported. Please update to version ${update.latestVersion} to continue.`
+              : `A new version (${update?.latestVersion}) of DWP HCM is available. Please update for the best experience.`}
           </Text>
 
-          <TouchableOpacity style={styles.updateButton} onPress={openAppStore}>
-            <Text style={styles.updateText}>Update Now</Text>
+          <TouchableOpacity style={styles.updateButton} onPress={openAppStore} activeOpacity={0.85}>
+            <Text style={styles.updateText}>Update now</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.laterButton}
-            onPress={() => setShowPopup(false)}
-          >
-            <Text style={styles.laterText}>Later</Text>
-          </TouchableOpacity>
+          {update?.required ? null : (
+            <TouchableOpacity style={styles.laterButton} onPress={dismiss}>
+              <Text style={styles.laterText}>Later</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     </Modal>
@@ -118,42 +107,44 @@ const styles = StyleSheet.create({
   },
   popup: {
     width: "100%",
-    backgroundColor: "#fff",
+    maxWidth: 420,
+    backgroundColor: theme.white,
     borderRadius: 18,
     padding: 24,
     alignItems: "center",
   },
   title: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#111",
-    marginBottom: 12,
+    fontSize: 20,
+    fontWeight: "800",
+    color: theme.navy,
+    marginBottom: 10,
   },
   message: {
-    fontSize: 15,
-    color: "#444",
+    fontSize: 14,
+    color: theme.muted,
     textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 24,
+    lineHeight: 21,
+    marginBottom: 22,
   },
   updateButton: {
     width: "100%",
-    backgroundColor: "#007AFF",
+    backgroundColor: theme.primary,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: "center",
-    marginBottom: 12,
   },
   updateText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
+    color: theme.white,
+    fontSize: 15,
+    fontWeight: "800",
   },
   laterButton: {
     paddingVertical: 8,
+    marginTop: 10,
   },
   laterText: {
-    color: "#777",
-    fontSize: 15,
+    color: theme.muted,
+    fontSize: 14,
+    fontWeight: "600",
   },
 });
